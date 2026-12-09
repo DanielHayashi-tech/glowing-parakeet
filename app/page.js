@@ -25,25 +25,55 @@ function delta(current, previous, digits, unit) {
   return `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff).toFixed(digits)}${unit ? ` ${unit}` : ""} vs 7-day avg`;
 }
 
-// Facts worth a second look that the rest of the page does not already say. Nothing here claims a workout was missed.
+// Earlier-this-week facts only. Today's sessions and activities are already in the Today section, so nothing here repeats them.
+// Nothing here claims a workout was missed.
 function notable(week, today) {
   const items = [];
   const sessions = week.days.flatMap((d) => d.sessions);
   const waiting = sessions.filter((s) => s.category !== "rest" && s.date < today && s.status === "planned" && s.evidence === "none_yet");
   if (waiting.length) {
     items.push(
-      `${waiting.length === 1 ? "One earlier session has" : `${waiting.length} earlier sessions have`} no Garmin link or gym log yet: ${waiting.map((s) => `${s.title} (${shortDate(s.date)})`).join(", ")}. Tell your coach what happened; this does not mean missed.`
+      <>
+        {waiting.length === 1 ? "One earlier session has" : `${waiting.length} earlier sessions have`} no Garmin link or gym log yet:{" "}
+        {waiting.map((s, i) => (
+          <span key={s.id}>
+            {i ? ", " : ""}
+            <Link className="cc-link" href={`/chalkboard?week=${week.start}&day=${s.date}`}>{s.title} ({shortDate(s.date)})</Link>
+          </span>
+        ))}
+        . Tell your coach what happened; this does not mean missed.
+      </>
     );
   }
-  const loose = week.days.flatMap((d) => d.unmatched || []).filter((a) => a.date !== today);
+  const loose = week.days.flatMap((d) => d.unmatched || []).filter((a) => a.date < today);
   if (loose.length) {
-    items.push(`${loose.length} Garmin ${loose.length === 1 ? "activity" : "activities"} not linked to a planned session: ${loose.map((a) => `${a.name || a.type} (${shortDate(a.date)})`).join(", ")}.`);
+    items.push(
+      <>
+        {loose.length} earlier Garmin {loose.length === 1 ? "activity" : "activities"} not linked to a planned session:{" "}
+        {loose.map((a, i) => (
+          <span key={a.garminId}>
+            {i ? ", " : ""}
+            <Link className="cc-link" href={`/activities/${a.garminId}`}>{a.name || a.type} ({shortDate(a.date)})</Link>
+          </span>
+        ))}
+        .
+      </>
+    );
   }
   return items;
 }
 
-function Hero({ session, today, week }) {
+// Session-specific wording for a session with nothing linked. "No result linked" only when Garmin has an unlinked run recorded that day;
+// otherwise it is simply "no record yet". Neither is "missed", and nothing is matched by proximity, distance or title.
+function noRecordText(session, looseToday) {
+  if (session.category === "run") return looseToday.some(isRun) ? "No result linked" : "No record yet";
+  if (session.category === "strength") return "No gym log yet";
+  return "No record yet";
+}
+
+function Hero({ session, today, week, looseToday }) {
   const state = sessionState(session, today);
+  const noRecord = noRecordText(session, looseToday);
   const recorded = recordedRun(session);
   const report = athleteReport(session);
   const steps = coreStructure(session).slice(0, 4);
@@ -85,16 +115,22 @@ function Hero({ session, today, week }) {
           <div className="td-hero-metrics">
             <div>
               <div className="cc-metric cc-num">{targetText(session) || "Planned"}</div>
-              <span className="cc-vs">planned · nothing recorded yet</span>
+              <span className="cc-vs">planned · {noRecord}</span>
+              {session.category === "run" && looseToday.some(isRun) ? <span className="cc-vs">Garmin recorded {looseToday.filter(isRun).map((a) => `${num(a.miles || 0)} mi`).join(" and ")} today (below). It is not linked to this session.</span> : null}
             </div>
           </div>
         )}
         <p className="td-hero-sub" style={{ marginTop: 14 }}>
-          <span className="cc-pill">{state.text}</span>
+          <span className="cc-pill">{state.key === "today" || state.key === "upcoming" ? noRecord : state.text}</span>
           <span className="cc-pill">{week.planState === "confirmed" ? "Confirmed plan" : "Draft plan"}</span>
           <Link className="cc-link" href={`/chalkboard?week=${week.start}&day=${today}`}>
-            Full workout →
+            Open plan →
           </Link>
+          {session.links?.map((link) => (
+            <Link key={link.garminId} className="cc-link" href={`/activities/${link.garminId}`}>
+              Open activity →
+            </Link>
+          ))}
         </p>
       </div>
       <div className="td-hero-right">
@@ -189,7 +225,7 @@ export default function HomePage() {
 
       <div className="td-grid">
         {primary ? (
-          <Hero session={primary} today={today} week={week} />
+          <Hero session={primary} today={today} week={week} looseToday={looseToday} />
         ) : (
           <section className="td-hero" aria-labelledby="h-hero">
             <div className="td-hero-left">
@@ -201,31 +237,70 @@ export default function HomePage() {
         )}
         {others.length || looseToday.length ? (
           <section className="td-12 td-also-row" aria-label="Also today" style={{ gridColumn: "span 12", display: "grid", gap: 8 }}>
-            {others.map((s) => {
-              const st = sessionState(s, today);
-              return (
-                <Link key={s.id} href={`/chalkboard?week=${week.start}&day=${today}`} className={`td-mini cc-kind-${s.category}`}>
-                  <KindIcon kind={s.category} />
-                  <div>
-                    <strong>{s.title}</strong>
-                    <span className="cc-note">{CATEGORY_LABEL[s.category]} · {targetText(s) || "planned"}</span>
-                  </div>
-                  <span className={`cc-pill ${st.ok ? "cc-pill-ok" : "cc-pill-quiet"}`}>{st.text}</span>
-                </Link>
-              );
-            })}
             {looseToday.map((a) => (
-              <Link key={a.garminId} href={`/activities/${a.garminId}`} className="td-mini cc-kind-extra">
+              <div key={a.garminId} className="td-mini cc-kind-extra">
                 <KindIcon kind="run" />
                 <div>
                   <strong>{a.name || a.type}</strong>
-                  <span className="cc-note">{num(a.miles || 0)} mi · {Math.round(a.minutes || 0)} min</span>
+                  <span className="cc-note">{num(a.miles || 0)} mi · {Math.round(a.minutes || 0)} min{a.avgHr ? ` · avg HR ${a.avgHr}` : ""}</span>
                 </div>
-                <span className="cc-pill cc-pill-quiet">Garmin · not in the plan</span>
-              </Link>
+                <span className="cc-pill cc-pill-quiet">Recorded · not linked to a plan</span>
+                <Link className="cc-link" href={`/activities/${a.garminId}`}>Open activity →</Link>
+              </div>
             ))}
+            {others.map((s) => {
+              const st = sessionState(s, today);
+              return (
+                <div key={s.id} className={`td-mini cc-kind-${s.category}`}>
+                  <KindIcon kind={s.category} />
+                  <div>
+                    <strong>{s.title}</strong>
+                    <span className="cc-note">{CATEGORY_LABEL[s.category]} · {targetText(s) || "planned"} · on today&rsquo;s schedule</span>
+                  </div>
+                  <span className={`cc-pill ${st.ok ? "cc-pill-ok" : "cc-pill-quiet"}`}>{st.key === "today" ? noRecordText(s, looseToday) : st.text}</span>
+                  <Link className="cc-link" href={`/chalkboard?week=${week.start}&day=${today}`}>Open plan →</Link>
+                </div>
+              );
+            })}
           </section>
         ) : null}
+
+        <section className="cc-card td-7" aria-labelledby="h-nut">
+          <h2 id="h-nut">Nutrition today</h2>
+          {meals.ready && meals.meals.length ? (
+            <>
+              <div className="nu-cal">
+                {dayKind !== "verified" ? <span className="nu-approx" title="Approximate" aria-label="Approximate">≈</span> : null}
+                {kcal(meals.totals.calories)}
+                <small>kcal</small>
+              </div>
+              <div className="td-macro" role="img" aria-label="Share of counted calories from carbs, protein and fat">
+                {macroShares(meals.totals).map((m) => (
+                  <span key={m.key} className={`nu-c-${m.key}`} style={{ width: `${m.pct}%` }} />
+                ))}
+              </div>
+              <div className="td-legend">
+                {macroShares(meals.totals).map((m) => (
+                  <span key={m.key}>
+                    <i className={`nu-c-${m.key}`} />
+                    {m.name} <strong>{grams(m.g)}</strong>
+                  </span>
+                ))}
+              </div>
+              <p className="cc-note" style={{ marginTop: 12 }}>
+                {meals.meals.length} {meals.meals.length === 1 ? "entry" : "entries"} logged · <span className={`cc-pill ${CERTAINTY_CLASS[dayKind]}`}>{CERTAINTY_LABEL[dayKind]}</span> ·{" "}
+                <Link className="cc-link" href={`/nutrition?date=${today}`}>
+                  Meal details →
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="cc-muted">Nothing logged yet today. An empty day is unknown, not zero.</p>
+              {latestFood ? <p><Link className="cc-link" href={`/nutrition?date=${latestFood}`}>Last logged: {latestFood} →</Link></p> : null}
+            </>
+          )}
+        </section>
 
         <section className="cc-card td-5 td-next" aria-labelledby="h-next">
           <h2 id="h-next">Next up</h2>
@@ -240,33 +315,6 @@ export default function HomePage() {
             <p className="cc-muted">{planned ? "No more planned sessions this week." : "Ask your coach in ChatGPT to plan the week."}</p>
           )}
           {upcoming.length > 1 ? <p className="cc-note" style={{ marginTop: 12 }}>Then {upcoming.slice(1, 3).map((s) => `${s.title} (${dayLabel(s.date)})`).join(", ")}</p> : null}
-        </section>
-
-        <section className="cc-card td-7" aria-labelledby="h-week">
-          <h2 id="h-week">This week</h2>
-          {planned ? (
-            <>
-              <div className="td-week-row">
-                <div className="cc-metric cc-num cc-kind-run">
-                  {num(recordedMiles)}
-                  <small>of {week.runMiles ?? "—"} mi planned · Garmin-recorded</small>
-                </div>
-              </div>
-              <div className="cc-bar cc-kind-run" aria-hidden="true">
-                <span style={{ width: `${share}%` }} />
-              </div>
-              <div className="td-pips" role="img" aria-label={`${withEvidence} of ${allSessions.length} sessions have a Garmin link or gym log`}>
-                {allSessions.map((s) => (
-                  <span key={s.id} className={`td-pip cc-kind-${s.category}${s.evidence === "garmin_linked" || s.evidence === "gym_recorded" ? " is-ok" : ""}`} />
-                ))}
-              </div>
-              <p className="cc-note" style={{ margin: 0 }}>
-                {withEvidence} of {allSessions.length} sessions have a Garmin link or gym log · {week.planState === "confirmed" ? "confirmed plan" : "draft plan"}
-              </p>
-            </>
-          ) : (
-            <p className="cc-muted">No plan saved for this week.</p>
-          )}
         </section>
 
         <section className="cc-card td-7" aria-labelledby="h-rec">
@@ -304,48 +352,30 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className="cc-card td-5" aria-labelledby="h-nut">
-          <h2 id="h-nut">Nutrition today</h2>
-          {meals.ready && meals.meals.length ? (
+        <section className="cc-card td-5" aria-labelledby="h-week">
+          <h2 id="h-week">This week</h2>
+          {planned ? (
             <>
-              <div className="nu-cal">
-                {dayKind !== "verified" ? <span className="nu-approx" title="Approximate">≈</span> : null}
-                {kcal(meals.totals.calories)}
-                <small>kcal</small>
+              <div className="td-week-row">
+                <div className="cc-metric cc-num cc-kind-run">
+                  {num(recordedMiles)}
+                  <small>of {week.runMiles ?? "—"} mi planned · Garmin-recorded</small>
+                </div>
               </div>
-              <div className="td-macro" role="img" aria-label="Share of counted calories from carbs, protein and fat">
-                {macroShares(meals.totals).map((m) => (
-                  <span key={m.key} className={`nu-c-${m.key}`} style={{ width: `${m.pct}%` }} />
+              <div className="cc-bar cc-kind-run" aria-hidden="true">
+                <span style={{ width: `${share}%` }} />
+              </div>
+              <div className="td-pips" role="img" aria-label={`${withEvidence} of ${allSessions.length} sessions have a Garmin link or gym log`}>
+                {allSessions.map((s) => (
+                  <span key={s.id} className={`td-pip cc-kind-${s.category}${s.evidence === "garmin_linked" || s.evidence === "gym_recorded" ? " is-ok" : ""}`} />
                 ))}
               </div>
-              <div className="td-legend">
-                {macroShares(meals.totals).map((m) => (
-                  <span key={m.key}>
-                    <i className={`nu-c-${m.key}`} />
-                    {m.name} <strong>{grams(m.g)}</strong>
-                  </span>
-                ))}
-              </div>
-              <ul className="td-meals" aria-label="Logged today">
-                {meals.meals.map((m) => (
-                  <li key={m.id}>
-                    <span>{MEAL_LABEL[m.type] || m.type}</span>
-                    <span className="cc-num">{certainty(m.totals) !== "verified" ? "≈ " : ""}{kcal(m.totals.calories)} kcal</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="cc-note" style={{ marginTop: 12 }}>
-                {meals.meals.length} {meals.meals.length === 1 ? "entry" : "entries"} · <span className={`cc-pill ${CERTAINTY_CLASS[dayKind]}`}>{CERTAINTY_LABEL[dayKind]}</span> ·{" "}
-                <Link className="cc-link" href={`/nutrition?date=${today}`}>
-                  Meals →
-                </Link>
+              <p className="cc-note" style={{ margin: 0 }}>
+                {withEvidence} of {allSessions.length} sessions have a Garmin link or gym log · {week.planState === "confirmed" ? "confirmed plan" : "draft plan"}
               </p>
             </>
           ) : (
-            <>
-              <p className="cc-muted">Nothing logged yet today. An empty day is unknown, not zero.</p>
-              {latestFood ? <p><Link className="cc-link" href={`/nutrition?date=${latestFood}`}>Last logged: {latestFood} →</Link></p> : null}
-            </>
+            <p className="cc-muted">No plan saved for this week.</p>
           )}
         </section>
 
@@ -362,7 +392,7 @@ export default function HomePage() {
 
         {heads.length ? (
           <section className={`cc-card ${note ? "td-5" : "td-12"}`} aria-labelledby="h-heads">
-            <h2 id="h-heads">Worth a look</h2>
+            <h2 id="h-heads">Earlier this week</h2>
             <ul className="td-list">
               {heads.map((text, i) => (
                 <li key={i}>{text}</li>

@@ -426,14 +426,17 @@ export default async function ChalkboardPage({ searchParams }) {
                   </span>
                   {day.sessions.length ? (
                     shown.map((session) => {
-                      const st = chipState(session, sessionState(session, now));
+                      const rawState = sessionState(session, now);
+                      const st = chipState(session, rawState);
+                      // The day header already says "Today"; only show a status that says something more specific.
+                      const redundant = rawState.key === "today";
                       return (
                         <span className={`cc-chip cc-kind-${session.category}`} key={session.id}>
                           <span className="cc-chip-title">{session.title}</span>
                           <span className="cc-chip-meta">
                             <KindIcon kind={session.category} /> {chipMeta(session)}
                           </span>
-                          {session.category !== "rest" ? (
+                          {session.category !== "rest" && !redundant ? (
                             <span className={`cc-chip-state ${st.cls}`}>
                               <span aria-hidden="true">{st.glyph}</span> {st.text}
                             </span>

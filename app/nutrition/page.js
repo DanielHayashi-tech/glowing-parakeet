@@ -182,7 +182,7 @@ export default async function NutritionPage({ searchParams }) {
         <>
           <section className="cc-card nu-summary" aria-label="Day total">
             <div>
-              <span className="cc-label">Logged today · {day.meals.length} {day.meals.length === 1 ? "entry" : "entries"}</span>
+              <span className="cc-label">{day.meals.length === 0 ? "No entries logged" : `${day.meals.length} ${day.meals.length === 1 ? "entry" : "entries"} logged`}</span>
               <div className="nu-cal">
                 {c !== "verified" ? <span className="nu-approx" title="Approximate">≈</span> : null}
                 {kcal(day.totals.calories)}

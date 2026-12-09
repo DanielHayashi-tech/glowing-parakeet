@@ -136,7 +136,8 @@ export default function IngestionPage() {
             <p>One row per import. Anything that fails shows up in the failed column.</p>
           </div>
         </div>
-        <div className="table-wrap">
+        <p className="table-hint">Scroll sideways to see every column →</p>
+        <div className="table-wrap table-scroll" role="region" aria-label="Sync history, scrollable" tabIndex={0}>
           <table>
             <thead>
               <tr>
@@ -173,7 +174,8 @@ export default function IngestionPage() {
             <p>File-level history, useful when something fails or gets moved.</p>
           </div>
         </div>
-        <div className="table-wrap">
+        <p className="table-hint">Scroll sideways to see every column →</p>
+        <div className="table-wrap table-scroll" role="region" aria-label="Recent file activity, scrollable" tabIndex={0}>
           <table>
             <thead>
               <tr>

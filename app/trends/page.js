@@ -134,7 +134,7 @@ export default async function TrendsPage({ searchParams }) {
           </div>
           {consistency.execution ? (
             <p className="tr-read">
-              This week&apos;s plan ({consistency.execution.planState}) has {consistency.execution.planned} sessions: {consistency.execution.withEvidence} with a Garmin link or gym log, {consistency.execution.upcoming} still upcoming{consistency.execution.dueWithoutRecord ? `, ${consistency.execution.dueWithoutRecord} due with no record yet` : ""}. No record yet is not the same as missed.
+              This week&apos;s plan ({consistency.execution.planState}) has {consistency.execution.planned} sessions: {consistency.execution.withEvidence} with a Garmin link or gym log and {consistency.execution.withoutRecordEarlier + consistency.execution.withoutRecordTodayOrLater} without a record ({consistency.execution.withoutRecordEarlier} on earlier days, {consistency.execution.withoutRecordTodayOrLater} today or later). Without a record is not the same as missed.
             </p>
           ) : (
             <p className="tr-read">No training plan is saved for this week, so there is nothing to compare against yet. {consistency.planFrom ? `Plans are only stored from ${consistency.planFrom} on, so there is no history of planned-versus-done yet.` : "No plan has been saved yet."}</p>

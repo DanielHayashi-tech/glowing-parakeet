@@ -502,3 +502,28 @@ html[data-theme="slate"] .nu-c-carbs { background: #d29a2b; } html[data-theme="n
 .cc-prescription .cc-steps { margin: 2px 0; gap: 8px; }
 .cc-prescription .cc-note { margin: 10px 0 0; }
 @media (max-width: 760px) { .cc-prescription .cc-instructions { font-size: var(--fs-body); } }
+
+/* wide tables: scroll inside the card, never the page */
+.table-wrap.table-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; position: relative;
+  background:
+    linear-gradient(to right, var(--panel, var(--surface)) 30%, transparent) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, var(--panel, var(--surface)) 30%, transparent) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.28), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.28), transparent) right center / 12px 100% no-repeat scroll,
+    var(--panel, var(--surface)); }
+.table-scroll table { min-width: 560px; }
+.table-scroll th, .table-scroll td { white-space: nowrap; }
+.table-scroll:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+.table-hint { display: none; margin: 0 0 6px; font-size: 0.85rem; color: var(--ink-3, var(--muted)); }
+@media (max-width: 760px) { .table-hint { display: block; } }
+
+/* Today: session and activity rows wrap instead of squeezing on a phone */
+.td-mini .cc-link { white-space: nowrap; font-weight: 600; }
+@media (max-width: 760px) {
+  .td-mini { flex-wrap: wrap; row-gap: 6px; }
+  .td-mini > div { flex: 1 1 calc(100% - 34px); }
+  .td-mini .cc-pill { margin-left: 28px; }
+  .td-mini .cc-link { margin-left: auto; }
+}
+.table-scroll th, .table-scroll td { border-bottom-color: var(--line); }
+.table-scroll th { background: var(--surface-2); }
