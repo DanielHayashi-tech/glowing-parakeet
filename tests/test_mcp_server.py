@@ -49,15 +49,23 @@ class ProtocolTests(unittest.TestCase):
 
 
 class ToolTests(unittest.TestCase):
-    def test_exactly_two_tools_and_both_are_marked_read_only(self):
+    READ_TOOLS = ["get_training_context", "get_workout_details", "get_training_notes", "resolve_food", "get_nutrition_day", "get_training_week", "get_planned_workout", "get_planned_vs_actual", "get_strength_history"]
+    WRITE_TOOLS = ["add_training_note", "correct_training_note", "delete_training_note", "save_food", "save_recipe", "log_meal", "correct_meal", "delete_meal", "save_week_plan", "update_planned_session", "confirm_week_plan", "link_garmin_activity", "record_strength_session", "correct_strength_session",
+                   "confirm_change"]
+    OPEN_WORLD = {"resolve_food"}  # looks foods up at USDA FoodData Central
+
+    def test_read_only_tools_and_the_write_tools_are_honestly_labeled(self):
         tools = server.handle_message(rpc("tools/list"))["result"]["tools"]
-        self.assertEqual([t["name"] for t in tools], ["get_training_context", "get_workout_details"])
+        self.assertEqual([t["name"] for t in tools], self.READ_TOOLS + self.WRITE_TOOLS)
         for tool in tools:
             annotations = tool["annotations"]
-            self.assertTrue(annotations["readOnlyHint"], tool["name"])
-            self.assertFalse(annotations["destructiveHint"], tool["name"])
-            self.assertFalse(annotations["openWorldHint"], tool["name"])
+            self.assertEqual(annotations["openWorldHint"], tool["name"] in self.OPEN_WORLD, tool["name"])
             self.assertFalse(tool["inputSchema"]["additionalProperties"], tool["name"])
+            if tool["name"] in self.READ_TOOLS:
+                self.assertTrue(annotations["readOnlyHint"], tool["name"])
+                self.assertFalse(annotations["destructiveHint"], tool["name"])
+            else:
+                self.assertFalse(annotations["readOnlyHint"], tool["name"])
         self.assertEqual(tools[1]["inputSchema"]["required"], ["activity_id"])
 
     def test_call_returns_structured_content_and_matching_text(self):

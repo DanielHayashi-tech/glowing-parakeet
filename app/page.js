@@ -1,385 +1,394 @@
 import Link from "next/link";
 
-import DailyDistanceChart from "@/app/DailyDistanceChart";
-import LatestRunPanel from "@/app/LatestRunPanel";
-import PaceTrendChart from "@/app/PaceTrendChart";
-import { SleepChart, TrendChart } from "@/app/RecoveryCharts";
-import RunningTrendPanel from "@/app/RunningTrendPanel";
 import {
-  getCurrentWeekCalendar,
-  getDashboardSummary,
-  getLatestRunRoute,
-  getRecoveryDashboard,
-  getRunningMileageLastTwelveWeeks,
-  getTrainingDashboard
+  getRecoveryDashboard
 } from "@/lib/data";
-import { getSyncStatus } from "@/lib/ingestion";
-import { getMapConfig } from "@/lib/maps";
-import { formatHours, formatPace, titleizeActivityType } from "@/lib/format";
+import { getMileage } from "@/lib/trends";
+import { formatHours } from "@/lib/format";
+import { getBackupStatus, getSyncStatus } from "@/lib/ingestion";
+import { getRecentNotes } from "@/lib/journal";
+import { getLatestNutritionDate, getNutritionDay } from "@/lib/nutrition";
+import { CERTAINTY_CLASS, CERTAINTY_LABEL, MEAL_LABEL, certainty, dayCertainty, grams, kcal, macroShares } from "@/lib/nutritionView";
+import { addDays as addDay, getTrainingWeek, localToday } from "@/lib/plan";
+import { KindIcon, RangeBar } from "@/app/Icons";
+import { formatPace } from "@/lib/format";
+import { CATEGORY_LABEL, athleteReport, coreStructure, longDate, num, recordedRun, sessionState, shortDate, shortText, targetText } from "@/lib/planView";
 
 export const dynamic = "force-dynamic";
 
-function summarizeRunningWeek(days) {
-  const runningItems = days.flatMap((day) =>
-    day.items.filter((activity) => activity.activity_type === "running")
-  );
+const isRun = (activity) => /run/i.test(activity.type || "");
 
-  const totalMiles = runningItems.reduce(
-    (sum, item) => sum + Number(item.distance_miles || 0),
-    0
-  );
-  const totalMinutes = runningItems.reduce(
-    (sum, item) => sum + Number(item.duration_minutes || 0),
-    0
-  );
-  const totalAscentFt = runningItems.reduce(
-    (sum, item) => sum + Number(item.total_ascent_ft || 0),
-    0
-  );
-
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = Math.round(totalMinutes % 60);
-
-  return {
-    totalMiles: totalMiles.toFixed(2),
-    totalAscentFt: Math.round(totalAscentFt),
-    totalTimeDisplay: `${hours}h ${minutes}m`,
-    runCount: runningItems.length
-  };
-}
-
-function formatDuration(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const remainder = Math.round(minutes % 60);
-  return hours > 0 ? `${hours}h ${remainder}m` : `${remainder}m`;
-}
-
-function signedDelta(current, previous, digits, unit) {
+function delta(current, previous, digits, unit) {
+  if (current == null || previous == null) return null;
   const diff = Number((current - previous).toFixed(digits));
-  if (diff === 0) {
-    return `No change${unit ? ` ${unit}` : ""}`;
-  }
-  const sign = diff > 0 ? "+" : "\u2212";
-  return `${sign}${Math.abs(diff).toFixed(digits)}${unit ? ` ${unit}` : ""}`;
+  if (diff === 0) return `same as 7-day avg`;
+  return `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff).toFixed(digits)}${unit ? ` ${unit}` : ""} vs 7-day avg`;
 }
 
-function KpiTile({ label, value, unit, delta, detail, hero = false }) {
+// Facts worth a second look that the rest of the page does not already say. Nothing here claims a workout was missed.
+function notable(week, today) {
+  const items = [];
+  const sessions = week.days.flatMap((d) => d.sessions);
+  const waiting = sessions.filter((s) => s.category !== "rest" && s.date < today && s.status === "planned" && s.evidence === "none_yet");
+  if (waiting.length) {
+    items.push(
+      `${waiting.length === 1 ? "One earlier session has" : `${waiting.length} earlier sessions have`} no Garmin link or gym log yet: ${waiting.map((s) => `${s.title} (${shortDate(s.date)})`).join(", ")}. Tell your coach what happened; this does not mean missed.`
+    );
+  }
+  const loose = week.days.flatMap((d) => d.unmatched || []).filter((a) => a.date !== today);
+  if (loose.length) {
+    items.push(`${loose.length} Garmin ${loose.length === 1 ? "activity" : "activities"} not linked to a planned session: ${loose.map((a) => `${a.name || a.type} (${shortDate(a.date)})`).join(", ")}.`);
+  }
+  return items;
+}
+
+function Hero({ session, today, week }) {
+  const state = sessionState(session, today);
+  const recorded = recordedRun(session);
+  const report = athleteReport(session);
+  const steps = coreStructure(session).slice(0, 4);
   return (
-    <article className={hero ? "kpi-tile kpi-hero" : "kpi-tile"}>
-      <div className="metric-label">{label}</div>
-      <div className="kpi-value">
-        {value}
-        {unit ? <span className="kpi-unit">{unit}</span> : null}
+    <section className={`td-hero cc-kind-${session.category}`} aria-labelledby="h-hero">
+      <div className="td-hero-left">
+        <span className="cc-kindtag">
+          <KindIcon kind={session.category} /> Today · {CATEGORY_LABEL[session.category]}
+        </span>
+        <h2 id="h-hero">{session.title}</h2>
+        {session.purpose || session.summary ? <p className="td-purpose">{shortText(session.purpose || session.summary, 130)}</p> : null}
+        {recorded ? (
+          <div className="td-hero-metrics">
+            <div>
+              <div className="cc-metric cc-num">
+                {recorded.miles ? num(recorded.miles) : "—"}
+                <small>mi</small>
+              </div>
+              <span className="cc-vs">{session.distanceMi ? `of ${num(session.distanceMi)} planned` : "recorded"}</span>
+            </div>
+            <div>
+              <div className="cc-metric cc-num">
+                {recorded.minutes ? Math.round(recorded.minutes) : "—"}
+                <small>min</small>
+              </div>
+              <span className="cc-vs">{recorded.paceMinPerMile ? `${formatPace(recorded.paceMinPerMile)} /mi avg` : "time"}</span>
+            </div>
+            {recorded.avgHr ? (
+              <div>
+                <div className="cc-metric cc-num">
+                  {recorded.avgHr}
+                  <small>bpm</small>
+                </div>
+                <span className="cc-vs">avg heart rate</span>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="td-hero-metrics">
+            <div>
+              <div className="cc-metric cc-num">{targetText(session) || "Planned"}</div>
+              <span className="cc-vs">planned · nothing recorded yet</span>
+            </div>
+          </div>
+        )}
+        <p className="td-hero-sub" style={{ marginTop: 14 }}>
+          <span className="cc-pill">{state.text}</span>
+          <span className="cc-pill">{week.planState === "confirmed" ? "Confirmed plan" : "Draft plan"}</span>
+          <Link className="cc-link" href={`/chalkboard?week=${week.start}&day=${today}`}>
+            Full workout →
+          </Link>
+        </p>
       </div>
-      {delta ? <div className="kpi-delta">{delta}</div> : null}
-      {detail ? <div className="muted kpi-detail">{detail}</div> : null}
-    </article>
+      <div className="td-hero-right">
+        {report ? (
+          <div className="td-hero-quote">
+            <span className="cc-label">In your words · not Garmin-measured</span>
+            {report.highlights[0] ? <p style={{ margin: "2px 0" }}>{shortText(report.highlights[0], 190)}</p> : null}
+            {report.struggles[0] ? <p style={{ margin: "6px 0 0", color: "var(--hero-ink-2)" }}>{shortText(report.struggles[0], 150)}</p> : null}
+          </div>
+        ) : steps.length ? (
+          <div>
+            <span className="cc-label">The plan</span>
+            <ul className="cc-structure">
+              {steps.map((item, i) => (
+                <li key={i}>
+                  <span className="cc-step" style={{ color: "var(--hero-ink-2)" }}>{item.step}</span>
+                  <span>{shortText(item.text, 90)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
 export default function HomePage() {
-  const summary = getDashboardSummary();
-  const currentWeek = getCurrentWeekCalendar();
-  const runningTrend = getRunningMileageLastTwelveWeeks();
-  const training = getTrainingDashboard();
-  const route = getLatestRunRoute();
+  const today = localToday();
+  const week = getTrainingWeek(today);
   const recovery = getRecoveryDashboard();
   const { freshness } = getSyncStatus();
-  const runningWeekSummary = summarizeRunningWeek(currentWeek);
-  const last7 = training?.last7;
-  const prev7 = training?.prev7;
-  const hasPrev = Boolean(prev7 && prev7.runCount > 0);
+  const backup = getBackupStatus();
+  const notes = getRecentNotes(1);
+  const mileage = getMileage(8);
+
+  const planned = week.ready && week.count > 0;
+  const days = week.days;
+  const todays = (days.find((d) => d.date === today)?.sessions || []).filter((s) => s.category !== "rest");
+  const primary = todays.find((s) => s.evidence === "garmin_linked") || todays[0];
+  const others = todays.filter((s) => s !== primary);
+  const looseToday = days.find((d) => d.date === today)?.unmatched || [];
+  const upcoming = planned
+    ? days.flatMap((d) => d.sessions).filter((s) => s.date > today && s.category !== "rest" && s.status === "planned" && s.evidence === "none_yet")
+    : [];
+  const next = upcoming[0];
+
+  const allSessions = days.flatMap((d) => d.sessions).filter((s) => s.category !== "rest");
+  const withEvidence = allSessions.filter((s) => s.evidence === "garmin_linked" || s.evidence === "gym_recorded").length;
+  const recordedMiles =
+    days.flatMap((d) => d.sessions).filter((s) => s.category === "run").flatMap((s) => s.links || []).reduce((sum, l) => sum + (l.miles || 0), 0) +
+    days.flatMap((d) => d.unmatched || []).filter(isRun).reduce((sum, a) => sum + (a.miles || 0), 0);
+  const share = week.runMiles ? Math.min(100, Math.round((recordedMiles / week.runMiles) * 100)) : 0;
+
+  const meals = getNutritionDay(today);
+  const latestFood = meals.ready && !meals.meals.length ? getLatestNutritionDate() : null;
+  const dayKind = meals.meals?.length ? dayCertainty(meals.meals) : null;
+  const latest = recovery?.latest;
+  const recDays = recovery?.days.slice(-30) || [];
+  const heads = planned ? notable(week, today) : [];
+  const rawNote = notes.ready ? notes.notes[0] : null;
+  // The focal workout card already quotes the athlete's note when its activity is the one linked to today's session, so don't repeat it below.
+  const heroNotes = new Set((primary?.links || []).map((l) => l.garminId));
+  const note = rawNote && !heroNotes.has(rawNote.garmin_activity_id) ? rawNote : null;
+  const dayLabel = (iso) => (iso === today ? "Today" : iso === addDay(today, 1) ? "Tomorrow" : longDate(iso).split(",")[0]);
 
   return (
-    <main className="page-shell">
-      <section className="hero">
-        <h1>Corre Cortes Hub</h1>
-        <p>
-          A local Next.js view into the SQLite training hub. This version leans
-          into a week-by-week rhythm so the dashboard reads more like a training
-          board than a raw report dump.
-        </p>
-      </section>
-
-      <div className="toolbar">
-        <Link className="button-link primary" href="/activities">
-          Open Activities
-        </Link>
-        <Link className="button-link" href="/ingestion">
-          Ingestion
-        </Link>
-        <Link className="button-link" href="/api/activities">
-          Activities API
-        </Link>
-        <Link className="button-link" href="/api/summary">
-          Summary API
-        </Link>
-      </div>
+    <main className="cc-page">
+      <header className="cc-pagehead">
+        <div>
+          <h1>{longDate(today)}</h1>
+        </div>
+        <nav className="cc-segment" aria-label="Quick links">
+          <Link href={`/chalkboard?week=${week.start}&day=${today}`}>Today&rsquo;s plan</Link>
+          <Link href="/nutrition">Nutrition</Link>
+          <Link href="/activities">Activities</Link>
+        </nav>
+      </header>
 
       {freshness.stale ? (
         <div className="stale-banner" role="status">
           {freshness.lastSuccessAt
-            ? `Garmin data was last synced ${
-                freshness.hoursSince < 48
-                  ? `${Math.round(freshness.hoursSince)} hours`
-                  : `${Math.round(freshness.hoursSince / 24)} days`
-              } ago. Recent activities may be missing.`
+            ? `Garmin data was last synced ${freshness.hoursSince < 48 ? `${Math.round(freshness.hoursSince)} hours` : `${Math.round(freshness.hoursSince / 24)} days`} ago. Recent activities may be missing.`
             : "No successful Garmin sync has been recorded yet."}
         </div>
       ) : null}
-
-      {training ? (
-        <>
-          <section className="kpi-row">
-            <KpiTile
-              delta={
-                hasPrev
-                  ? `${signedDelta(last7.miles, prev7.miles, 1, "mi")} vs prior 7 days`
-                  : "No runs in the prior 7 days"
-              }
-              detail={`${last7.runCount} run${last7.runCount === 1 ? "" : "s"} \u00b7 ${formatDuration(last7.minutes)}`}
-              hero
-              label="Last 7 days"
-              unit="mi"
-              value={last7.miles.toFixed(1)}
-            />
-            <KpiTile
-              delta={
-                hasPrev && last7.paceMinPerMile && prev7.paceMinPerMile
-                  ? `${formatPace(Math.abs(last7.paceMinPerMile - prev7.paceMinPerMile))} ${
-                      last7.paceMinPerMile <= prev7.paceMinPerMile ? "faster" : "slower"
-                    } vs prior 7 days`
-                  : null
-              }
-              label="Average pace"
-              unit="/mi"
-              value={last7.paceMinPerMile ? formatPace(last7.paceMinPerMile) : "--"}
-            />
-            <KpiTile
-              delta={
-                hasPrev && last7.avgHeartRate && prev7.avgHeartRate
-                  ? `${signedDelta(last7.avgHeartRate, prev7.avgHeartRate, 0, "bpm")} vs prior 7 days`
-                  : null
-              }
-              label="Average heart rate"
-              unit="bpm"
-              value={last7.avgHeartRate ? Math.round(last7.avgHeartRate) : "--"}
-            />
-            <KpiTile
-              detail={`${training.last30.runCount} runs \u00b7 ${formatDuration(training.last30.minutes)}`}
-              label="Last 30 days"
-              unit="mi"
-              value={training.last30.miles.toFixed(0)}
-            />
-          </section>
-          <p className="muted kpi-footnote">
-            All time: {summary?.activity_count ?? 0} activities &middot; {summary?.total_miles ?? 0} mi &middot;{" "}
-            {summary?.total_hours ?? 0} h. Windows end on your latest activity, {training.anchorIso}.
-          </p>
-
-          <section className="section">
-            <div className="section-header">
-              <div>
-                <h2>Daily distance</h2>
-                <p>Miles run each day over the last 30 days.</p>
-              </div>
-            </div>
-            <div className="card viz-card">
-              <DailyDistanceChart days={training.days} />
-            </div>
-          </section>
-
-          <section className="section">
-            <div className="section-header">
-              <div>
-                <h2>Pace per run</h2>
-                <p>Each dot is one run. Higher is faster. Hollow dots are treadmill runs.</p>
-              </div>
-            </div>
-            <div className="card viz-card">
-              {training.paceRuns.length > 0 ? (
-                <PaceTrendChart
-                  dayCount={training.days.length}
-                  days={training.days}
-                  runs={training.paceRuns}
-                />
-              ) : (
-                <div className="empty-state">No runs in the last 30 days.</div>
-              )}
-            </div>
-          </section>
-
-          <section className="section">
-            <div className="section-header">
-              <div>
-                <h2>Latest outdoor run</h2>
-                <p>
-                  {route
-                    ? `${route.dateLabel} \u00b7 ${route.miles.toFixed(2)} mi \u00b7 ${Math.round(route.minutes)} min. Hover a profile to find that spot on the route.`
-                    : "Route, pace, and heart rate for your most recent run with GPS."}
-                </p>
-              </div>
-            </div>
-            <div className="card viz-card">
-              <LatestRunPanel map={getMapConfig()} route={route} />
-            </div>
-          </section>
-        </>
-      ) : (
-        <div className="empty-state">
-          No activities yet. Sync from Garmin on the Ingestion page, then process the staging area.
+      {backup.needsAttention && backup.state !== "offsite_failed" ? (
+        <div className="stale-banner" role="status">
+          Backups need attention: {backup.message} <Link href="/ingestion">Details</Link>
         </div>
-      )}
-
-      {recovery ? (
-        <section className="section">
-          <div className="section-header">
-            <div>
-              <h2>Recovery</h2>
-              <p>Sleep, resting heart rate, and HRV from your watch. Blue is recovery; orange is training.</p>
-            </div>
-          </div>
-          <div className="kpi-row kpi-row-even">
-            <KpiTile
-              delta={
-                recovery.priorSleepHours != null && recovery.latest.sleepHours != null
-                  ? `${signedDelta(recovery.latest.sleepHours, recovery.priorSleepHours, 1, "h")} vs prior 7 nights`
-                  : null
-              }
-              detail={recovery.latest.sleepScore != null ? `Sleep score ${recovery.latest.sleepScore}` : null}
-              label="Last night's sleep"
-              value={formatHours(recovery.latest.sleepHours)}
-            />
-            <KpiTile
-              delta={
-                recovery.priorRestingHr != null && recovery.latest.restingHr != null
-                  ? `${signedDelta(recovery.latest.restingHr, recovery.priorRestingHr, 0, "bpm")} vs prior 7 days`
-                  : null
-              }
-              label="Resting heart rate"
-              unit="bpm"
-              value={recovery.latest.restingHr ?? "--"}
-            />
-            <KpiTile
-              delta={
-                recovery.priorHrv != null && recovery.latest.hrv != null
-                  ? `${signedDelta(recovery.latest.hrv, recovery.priorHrv, 0, "ms")} vs prior 7 days`
-                  : null
-              }
-              detail={
-                recovery.latest.hrvStatus
-                  ? `Garmin status: ${recovery.latest.hrvStatus.toLowerCase()}`
-                  : null
-              }
-              label="HRV, overnight"
-              unit="ms"
-              value={recovery.latest.hrv ?? "--"}
-            />
-            <KpiTile
-              delta={
-                recovery.priorBodyBattery != null && recovery.latest.bodyBatteryAtWake != null
-                  ? `${signedDelta(recovery.latest.bodyBatteryAtWake, recovery.priorBodyBattery, 0, "")} vs prior 7 days`
-                  : null
-              }
-              label="Body battery at wake"
-              value={recovery.latest.bodyBatteryAtWake ?? "--"}
-            />
-          </div>
-
-          <div className="card viz-card viz-stack">
-            <h3 className="viz-title">Sleep per night</h3>
-            <SleepChart days={recovery.days} />
-          </div>
-
-          <div className="viz-grid-2 viz-stack">
-            <div className="card viz-card">
-              <h3 className="viz-title">Resting heart rate (bpm)</h3>
-              <TrendChart
-                days={recovery.days}
-                label="Resting heart rate"
-                unit="bpm"
-                valueKey="restingHr"
-              />
-            </div>
-            <div className="card viz-card">
-              <h3 className="viz-title">HRV, overnight average (ms)</h3>
-              <TrendChart
-                bandHighKey="hrvHigh"
-                bandLowKey="hrvLow"
-                bandNote="Shaded band is the balanced range Garmin calculates for you."
-                days={recovery.days}
-                label="HRV"
-                statusKey="hrvStatus"
-                unit="ms"
-                valueKey="hrv"
-              />
-            </div>
-          </div>
-        </section>
       ) : null}
 
-      <section className="section">
-        <div className="section-header">
-          <div>
-            <h2>This Week</h2>
-            <p>
-              Monday through Sunday, left to right, so the week reads like a training calendar.
-            </p>
-          </div>
-          <Link className="button-link" href="/activities">
-            View All
-          </Link>
-        </div>
-        {currentWeek.length === 0 ? (
-          <div className="empty-state">No recent activities found.</div>
+      <div className="td-grid">
+        {primary ? (
+          <Hero session={primary} today={today} week={week} />
         ) : (
-          <div className="week-strip">
-            {currentWeek.map((day) => (
-              <article className="week-day-card" key={day.isoDate}>
-                <div className="week-day-top">
-                  <div className="week-day-label">{day.dayLabel}</div>
-                  <div className="week-day-date">{day.displayDate}</div>
-                </div>
-                <div className="week-day-metrics">
-                  <div className="week-day-count">
-                    {day.activityCount} activit{day.activityCount === 1 ? "y" : "ies"}
-                  </div>
-                  <div className="week-day-total">
-                    {day.totalMiles.toFixed(2)} mi | {day.totalMinutes.toFixed(0)} min
-                  </div>
-                </div>
-                {day.items.length === 0 ? (
-                  <div className="week-day-empty">No training logged.</div>
-                ) : (
-                  <div className="week-day-list">
-                    {day.items.map((activity) => (
-                      <Link
-                        className="week-activity-chip"
-                        href={`/activities/${activity.activity_id}`}
-                        key={activity.activity_id}
-                      >
-                        <span className="week-activity-type">
-                          {titleizeActivityType(activity.activity_type)}
-                        </span>
-                        <span className="week-activity-meta">
-                          {activity.distance_miles} mi | {activity.duration_minutes} min
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
+          <section className="td-hero" aria-labelledby="h-hero">
+            <div className="td-hero-left">
+              <span className="cc-label">Today</span>
+              <h2 id="h-hero">{planned ? "Nothing is planned today" : "No plan saved for this week"}</h2>
+              <p className="td-purpose">{next ? `Next up: ${next.title}, ${dayLabel(next.date)}.` : "Ask your coach in ChatGPT to plan the week."}</p>
+            </div>
+          </section>
         )}
-      </section>
+        {others.length || looseToday.length ? (
+          <section className="td-12 td-also-row" aria-label="Also today" style={{ gridColumn: "span 12", display: "grid", gap: 8 }}>
+            {others.map((s) => {
+              const st = sessionState(s, today);
+              return (
+                <Link key={s.id} href={`/chalkboard?week=${week.start}&day=${today}`} className={`td-mini cc-kind-${s.category}`}>
+                  <KindIcon kind={s.category} />
+                  <div>
+                    <strong>{s.title}</strong>
+                    <span className="cc-note">{CATEGORY_LABEL[s.category]} · {targetText(s) || "planned"}</span>
+                  </div>
+                  <span className={`cc-pill ${st.ok ? "cc-pill-ok" : "cc-pill-quiet"}`}>{st.text}</span>
+                </Link>
+              );
+            })}
+            {looseToday.map((a) => (
+              <Link key={a.garminId} href={`/activities/${a.garminId}`} className="td-mini cc-kind-extra">
+                <KindIcon kind="run" />
+                <div>
+                  <strong>{a.name || a.type}</strong>
+                  <span className="cc-note">{num(a.miles || 0)} mi · {Math.round(a.minutes || 0)} min</span>
+                </div>
+                <span className="cc-pill cc-pill-quiet">Garmin · not in the plan</span>
+              </Link>
+            ))}
+          </section>
+        ) : null}
 
-      <section className="section">
-        <RunningTrendPanel
-          summary={runningWeekSummary}
-          maxMiles={runningTrend.maxMiles}
-          weeks={runningTrend.weeks}
-        />
+        <section className="cc-card td-5 td-next" aria-labelledby="h-next">
+          <h2 id="h-next">Next up</h2>
+          {next ? (
+            <Link href={`/chalkboard?week=${week.start}&day=${next.date}`} className={`cc-kind-${next.category}`} style={{ display: "block" }}>
+              <span className="td-next-day">{dayLabel(next.date)} · {shortDate(next.date)}</span>
+              <h3>{next.title}</h3>
+              <div className="cc-metric-sm cc-num">{targetText(next) || CATEGORY_LABEL[next.category]}</div>
+              {next.purpose || next.summary ? <p className="cc-note" style={{ margin: "8px 0 0" }}>{shortText(next.purpose || next.summary, 120)}</p> : null}
+            </Link>
+          ) : (
+            <p className="cc-muted">{planned ? "No more planned sessions this week." : "Ask your coach in ChatGPT to plan the week."}</p>
+          )}
+          {upcoming.length > 1 ? <p className="cc-note" style={{ marginTop: 12 }}>Then {upcoming.slice(1, 3).map((s) => `${s.title} (${dayLabel(s.date)})`).join(", ")}</p> : null}
+        </section>
+
+        <section className="cc-card td-7" aria-labelledby="h-week">
+          <h2 id="h-week">This week</h2>
+          {planned ? (
+            <>
+              <div className="td-week-row">
+                <div className="cc-metric cc-num cc-kind-run">
+                  {num(recordedMiles)}
+                  <small>of {week.runMiles ?? "—"} mi planned · Garmin-recorded</small>
+                </div>
+              </div>
+              <div className="cc-bar cc-kind-run" aria-hidden="true">
+                <span style={{ width: `${share}%` }} />
+              </div>
+              <div className="td-pips" role="img" aria-label={`${withEvidence} of ${allSessions.length} sessions have a Garmin link or gym log`}>
+                {allSessions.map((s) => (
+                  <span key={s.id} className={`td-pip cc-kind-${s.category}${s.evidence === "garmin_linked" || s.evidence === "gym_recorded" ? " is-ok" : ""}`} />
+                ))}
+              </div>
+              <p className="cc-note" style={{ margin: 0 }}>
+                {withEvidence} of {allSessions.length} sessions have a Garmin link or gym log · {week.planState === "confirmed" ? "confirmed plan" : "draft plan"}
+              </p>
+            </>
+          ) : (
+            <p className="cc-muted">No plan saved for this week.</p>
+          )}
+        </section>
+
+        <section className="cc-card td-7" aria-labelledby="h-rec">
+          <h2 id="h-rec">Recovery{latest ? ` · ${shortDate(latest.iso)}` : ""}</h2>
+          {latest ? (
+            <div className="td-rec">
+              <div className="td-rec-tile">
+                <span className="cc-label">Sleep</span>
+                <div className="cc-metric-sm cc-num">{formatHours(latest.sleepHours)}</div>
+                <span className="td-delta">{delta(latest.sleepHours, recovery.priorSleepHours, 1, "h")}</span>
+                <RangeBar values={recDays.map((d) => d.sleepHours)} unit="h" digits={1} label="Sleep" />
+              </div>
+              <div className="td-rec-tile">
+                <span className="cc-label">Resting HR</span>
+                <div className="cc-metric-sm cc-num">{latest.restingHr ?? "—"}<small>bpm</small></div>
+                <span className="td-delta">{delta(latest.restingHr, recovery.priorRestingHr, 0, "bpm")}</span>
+                <RangeBar values={recDays.map((d) => d.restingHr)} unit="bpm" label="Resting HR" />
+              </div>
+              <div className="td-rec-tile">
+                <span className="cc-label">HRV overnight</span>
+                <div className="cc-metric-sm cc-num">{latest.hrv ?? "—"}<small>ms</small></div>
+                <span className="td-delta">{delta(latest.hrv, recovery.priorHrv, 0, "ms")}</span>
+                {latest.hrvStatus ? <span className={`cc-pill ${/balanced/i.test(latest.hrvStatus) ? "cc-pill-ok" : "cc-pill-caution"}`}>Garmin: {latest.hrvStatus.toLowerCase()}</span> : null}
+                <RangeBar values={recDays.map((d) => d.hrv)} unit="ms" label="HRV" band={latest.hrvLow && latest.hrvHigh ? [latest.hrvLow, latest.hrvHigh] : null} />
+              </div>
+              <div className="td-rec-tile">
+                <span className="cc-label">Body battery at wake</span>
+                <div className="cc-metric-sm cc-num">{latest.bodyBatteryAtWake ?? "—"}</div>
+                <span className="td-delta">{delta(latest.bodyBatteryAtWake, recovery.priorBodyBattery, 0, "")}</span>
+                <RangeBar values={recDays.map((d) => d.bodyBatteryAtWake)} unit="" label="Body battery" />
+              </div>
+            </div>
+          ) : (
+            <p className="cc-muted">No recovery data synced yet.</p>
+          )}
+        </section>
+
+        <section className="cc-card td-5" aria-labelledby="h-nut">
+          <h2 id="h-nut">Nutrition today</h2>
+          {meals.ready && meals.meals.length ? (
+            <>
+              <div className="nu-cal">
+                {dayKind !== "verified" ? <span className="nu-approx" title="Approximate">≈</span> : null}
+                {kcal(meals.totals.calories)}
+                <small>kcal</small>
+              </div>
+              <div className="td-macro" role="img" aria-label="Share of counted calories from carbs, protein and fat">
+                {macroShares(meals.totals).map((m) => (
+                  <span key={m.key} className={`nu-c-${m.key}`} style={{ width: `${m.pct}%` }} />
+                ))}
+              </div>
+              <div className="td-legend">
+                {macroShares(meals.totals).map((m) => (
+                  <span key={m.key}>
+                    <i className={`nu-c-${m.key}`} />
+                    {m.name} <strong>{grams(m.g)}</strong>
+                  </span>
+                ))}
+              </div>
+              <ul className="td-meals" aria-label="Logged today">
+                {meals.meals.map((m) => (
+                  <li key={m.id}>
+                    <span>{MEAL_LABEL[m.type] || m.type}</span>
+                    <span className="cc-num">{certainty(m.totals) !== "verified" ? "≈ " : ""}{kcal(m.totals.calories)} kcal</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="cc-note" style={{ marginTop: 12 }}>
+                {meals.meals.length} {meals.meals.length === 1 ? "entry" : "entries"} · <span className={`cc-pill ${CERTAINTY_CLASS[dayKind]}`}>{CERTAINTY_LABEL[dayKind]}</span> ·{" "}
+                <Link className="cc-link" href={`/nutrition?date=${today}`}>
+                  Meals →
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="cc-muted">Nothing logged yet today. An empty day is unknown, not zero.</p>
+              {latestFood ? <p><Link className="cc-link" href={`/nutrition?date=${latestFood}`}>Last logged: {latestFood} →</Link></p> : null}
+            </>
+          )}
+        </section>
+
+        {note ? (
+          <section className={`cc-card ${heads.length ? "td-7" : "td-12"}`} aria-labelledby="h-note">
+            <h2 id="h-note">Latest note · {note.note_date}{note.activity_name ? ` · ${note.activity_name}` : ""}</h2>
+            <p className="td-notes-excerpt">“{note.original_text}”</p>
+            <p className="cc-note" style={{ margin: 0 }}>
+              {note.structured.felt ? <>Felt {String(note.structured.felt).replaceAll("_", " ")} · </> : null}
+              {note.activity_row_id ? <Link className="cc-link" href={`/activities/${note.activity_row_id}`}>Read the full note →</Link> : null}
+            </p>
+          </section>
+        ) : null}
+
+        {heads.length ? (
+          <section className={`cc-card ${note ? "td-5" : "td-12"}`} aria-labelledby="h-heads">
+            <h2 id="h-heads">Worth a look</h2>
+            <ul className="td-list">
+              {heads.map((text, i) => (
+                <li key={i}>{text}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+
+      <section className="cc-card td-trends-preview" aria-labelledby="h-trends">
+        <div className="td-trends-head">
+          <h2 id="h-trends">Trends</h2>
+          <Link className="cc-link" href="/trends">All trends →</Link>
+        </div>
+        <div className="td-trends-body">
+          <div className="td-weekbars" role="img" aria-label={`Run miles for the last ${mileage.series.length} weeks`}>
+            {mileage.series.map((w) => {
+              const top = Math.max(...mileage.series.map((x) => x.miles), 1);
+              return <span key={w.start} className={w.complete ? "" : "is-open"} style={{ height: `${Math.max(4, (w.miles / top) * 100)}%` }} title={`Week of ${w.start}: ${w.miles.toFixed(1)} mi${w.complete ? "" : " (in progress)"}`} />;
+            })}
+          </div>
+          <p className="cc-muted" style={{ margin: 0 }}>
+            {mileage.lastComplete ? <>Last complete week <strong className="cc-num">{mileage.lastComplete.miles.toFixed(1)} mi</strong>{mileage.previousComplete ? `, the week before ${mileage.previousComplete.miles.toFixed(1)} mi` : ""}. </> : null}
+            This week so far <strong className="cc-num">{mileage.current.miles.toFixed(1)} mi</strong> (open bar, not yet a complete week).
+          </p>
+        </div>
       </section>
     </main>
   );

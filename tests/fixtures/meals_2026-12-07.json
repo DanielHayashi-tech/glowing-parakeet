@@ -1,0 +1,173 @@
+{
+ "_about": "Real meals the athlete ate on 2026-12-07, for acceptance tests. Never inserted into production by tests. USDA IDs were resolved with resolve_food on 2026-12-07.",
+ "date": "2026-12-07",
+ "lunch": {
+  "meal_type": "lunch",
+  "original_text": "For lunch I had 6.2 oz of grilled chicken and then I had 254 g of rice, about 50 g of spinach, and about 150 g of broccoli.",
+  "original_text_source": "verbatim dictation",
+  "items": [
+   {
+    "key": "chicken",
+    "fdc_id": 171534,
+    "name": "grilled chicken",
+    "amount": 6.2,
+    "unit": "oz",
+    "precision": "weighed",
+    "note": "Assumed cooked weight and chicken breast; USDA: breast, skinless, cooked, grilled."
+   },
+   {
+    "key": "rice",
+    "fdc_id": 168878,
+    "name": "rice",
+    "amount": 254,
+    "unit": "g",
+    "precision": "weighed",
+    "note": "Assumed cooked weight; variety not stated, USDA white long-grain cooked used."
+   },
+   {
+    "key": "spinach",
+    "fdc_id": 168462,
+    "name": "spinach",
+    "amount": 50,
+    "unit": "g",
+    "precision": "estimated",
+    "note": "About 50 g; raw or cooked not stated, USDA raw used."
+   },
+   {
+    "key": "broccoli",
+    "fdc_id": 169967,
+    "name": "broccoli",
+    "amount": 150,
+    "unit": "g",
+    "precision": "estimated",
+    "note": "About 150 g; raw or cooked not stated, USDA boiled used."
+   }
+  ],
+  "unspecified": [
+   "cooking oil",
+   "sauces"
+  ],
+  "assumptions": [
+   "chicken weight is cooked weight",
+   "rice weight is cooked weight",
+   "chicken cut is breast",
+   "rice variety unknown",
+   "vegetable preparation unknown (raw or cooked)",
+   "cooking oil and sauces unspecified"
+  ]
+ },
+ "breakfast": {
+  "meal_type": "breakfast",
+  "original_text": "Breakfast: 3 whole eggs, 200 g Egg Beaters, 120 g sourdough, about 25 g spinach, about 90 g tomato, about 30 g onion, about two servings of spicy ketchup, and a coffee with 1 to 1.5 servings of Chobani Coffee Cake creamer. No banana. I didn't say what I cooked it in.",
+  "original_text_source": "composed from the athlete's itemised description (roadmap B-2); not a verbatim dictation",
+  "items": [
+   {
+    "key": "eggs",
+    "fdc_id": 171287,
+    "name": "whole eggs",
+    "amount": 3,
+    "unit": "count",
+    "portion": "large",
+    "precision": "counted",
+    "note": "Cooked or raw not stated; USDA raw whole egg used (same macros per gram)."
+   },
+   {
+    "key": "sourdough",
+    "fdc_id": 172675,
+    "name": "sourdough bread",
+    "amount": 120,
+    "unit": "g",
+    "precision": "weighed",
+    "note": "Generic USDA stand-in (french or vienna, includes sourdough); brand not stated."
+   },
+   {
+    "key": "spinach",
+    "fdc_id": 168462,
+    "name": "spinach",
+    "amount": 25,
+    "unit": "g",
+    "precision": "estimated"
+   },
+   {
+    "key": "tomato",
+    "fdc_id": 170457,
+    "name": "tomato",
+    "amount": 90,
+    "unit": "g",
+    "precision": "estimated",
+    "note": "About three-quarters of a tomato."
+   },
+   {
+    "key": "onion",
+    "fdc_id": 170000,
+    "name": "onion",
+    "amount": 30,
+    "unit": "g",
+    "precision": "estimated",
+    "note": "About a quarter of an onion."
+   },
+   {
+    "key": "coffee",
+    "fdc_id": 171890,
+    "name": "coffee",
+    "amount": 1,
+    "unit": "count",
+    "portion": "cup (8 fl oz)",
+    "precision": "estimated",
+    "note": "Cup size not stated; 8 fl oz assumed."
+   }
+  ],
+  "needs_labels_stage_1_unspecified": [
+   "Egg Beaters 200 g (label values not yet supplied)",
+   "spicy ketchup, about 2 servings (brand and label not yet supplied)",
+   "Chobani Coffee Cake creamer, 1 to 1.5 servings (label not yet supplied)",
+   "cooking oil or butter"
+  ],
+  "not_eaten": [
+   "banana"
+  ],
+  "assumptions": [
+   "USDA lists many Egg Beaters and spicy ketchup products and no Chobani Coffee Cake creamer: the package label is the authority",
+   "cooking oil or butter unspecified"
+  ]
+ },
+ "label_standins_TEST_ONLY": {
+  "_warning": "Placeholder numbers so the tests can exercise the label path. They are NOT the athlete's real label values.",
+  "egg-beaters": {
+   "name": "Egg Beaters (test stand-in)",
+   "basis": "g",
+   "label_serving": {
+    "amount": 46,
+    "unit": "g",
+    "calories": 30,
+    "protein_g": 5,
+    "carbs_g": 1,
+    "fat_g": 0
+   }
+  },
+  "spicy-ketchup": {
+   "name": "Spicy ketchup (test stand-in)",
+   "basis": "g",
+   "label_serving": {
+    "amount": 17,
+    "unit": "g",
+    "calories": 20,
+    "protein_g": 0,
+    "carbs_g": 5,
+    "fat_g": 0
+   }
+  },
+  "creamer": {
+   "name": "Coffee Cake creamer (test stand-in)",
+   "basis": "ml",
+   "label_serving": {
+    "amount": 15,
+    "unit": "ml",
+    "calories": 35,
+    "protein_g": 0,
+    "carbs_g": 5,
+    "fat_g": 1.5
+   }
+  }
+ }
+}

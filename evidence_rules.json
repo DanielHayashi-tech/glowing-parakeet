@@ -1,0 +1,4 @@
+{
+  "_comment": "Shared by services/matching.py and lib/evidence.js. Change a threshold here and both sides follow; tests/test_evidence_crosscheck.py fails if they ever disagree.",
+  "partial_below": 0.9
+}

@@ -1,5 +1,8 @@
 # Roadmap
 
+> The platform plan (training chalkboard, nutrition, journal, strength, AI architecture, costs, phased tasks)
+> is in `docs/roadmap-platform-2026-12.md`. This file keeps the earlier Garmin-era ideas.
+
 ## Where Things Stand
 
 - Garmin Personal API sync works: activities arrive as FIT files, wellness as JSON.

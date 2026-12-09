@@ -1,0 +1,2989 @@
+[
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": true
+  },
+  "description": "Use this before recommending or reviewing any run or workout. Returns the athlete's recent training from Garmin: 7, 14 and 28 day training load, weekly mileage (Monday to Sunday), the longest run of each recent week, recovery (sleep, HRV, resting heart rate, body battery, stress with 7 and 28 day trends and simple flags), strength sessions, recent activities, and when Garmin data last synced. Read-only. Always check freshness.stale and the missing list; null means unknown, not zero. Workout summaries here are aggregates only: for the individual repetitions, recoveries, laps or heart rate of a run, call get_workout_details.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "recent_activities": {
+     "default": 10,
+     "description": "How many of the most recent activities to include.",
+     "maximum": 25,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "name": "get_training_context",
+  "outputSchema": {
+   "required": [
+    "as_of",
+    "units",
+    "freshness",
+    "training_load",
+    "weekly_mileage",
+    "recent_long_runs",
+    "quality_sessions",
+    "recovery",
+    "recent_strength_sessions",
+    "recent_activities",
+    "missing"
+   ],
+   "type": "object"
+  },
+  "title": "Get training context"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": true
+  },
+  "description": "Use this whenever you need per-repetition detail for one run, or the summary in get_training_context is not enough: each repetition with its time, pace, heart rate and the recovery that follows (structure.repetitions), every lap with role and heart rate (laps), mile splits, and Garmin's own workout plan when the run came from a structured workout. Pass the garmin_activity_id from get_training_context. Read-only. Structure with source 'garmin' is Garmin's definition; source 'inferred' was worked out from lap patterns and can be wrong. Check flags, distance_check and missing; null means unknown, not zero.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "activity_id": {
+     "description": "The Garmin activity ID (garmin_activity_id).",
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "activity_id"
+   ],
+   "type": "object"
+  },
+  "name": "get_workout_details",
+  "outputSchema": {
+   "required": [
+    "activity",
+    "structure",
+    "laps",
+    "distance_check",
+    "missing"
+   ],
+   "type": "object"
+  },
+  "title": "Get workout details"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": true
+  },
+  "description": "Read the athlete's own journal notes: what they said about how workouts felt, fueling, weather, soreness and recovery, saved against Garmin activities. Use it before reviewing a workout or the week, and to answer 'what did I say about...'. Filter by garmin_activity_id, note_date, a date range, or a text query; newest first. original_text is the athlete's own words; structured is an interpretation that can be incomplete; later corrections win. Read-only. Quote the athlete rather than turning their words into facts.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "garmin_activity_id": {
+     "minimum": 1,
+     "type": "integer"
+    },
+    "limit": {
+     "default": 20,
+     "maximum": 50,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "note_date": {
+     "format": "date",
+     "type": "string"
+    },
+    "note_id": {
+     "pattern": "n_[0-9a-f]{8}",
+     "type": "string"
+    },
+    "query": {
+     "description": "Words to look for in the notes.",
+     "maxLength": 100,
+     "minLength": 1,
+     "type": "string"
+    },
+    "since_date": {
+     "format": "date",
+     "type": "string"
+    },
+    "until_date": {
+     "format": "date",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "name": "get_training_notes",
+  "title": "Get training notes"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true,
+   "readOnlyHint": true
+  },
+  "description": "Look up foods before logging a meal. Searches the athlete's saved foods and saved recipes (such as 'classic breakfast') and, when a query is given, USDA FoodData Central. With no arguments it lists saved recipes and foods. With fdc_id it returns one USDA food in full, including household portions (for example '1 large' egg) and any saved label food that overrides it; call this before using a USDA food in log_meal or save_recipe. Prefer saved foods and recipes. Values are per 100 g or ml. Read-only for the athlete's data.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "fdc_id": {
+     "description": "A USDA FoodData Central ID from an earlier search",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "limit": {
+     "default": 8,
+     "maximum": 15,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "query": {
+     "description": "Food words, e.g. 'medjool dates' or 'coconut water'",
+     "maxLength": 100,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "name": "resolve_food",
+  "title": "Find a food or recipe"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": true
+  },
+  "description": "The meals the athlete logged for a date (or up to 31 days with until_date) with calories, protein, carbs and fat per meal and per day. Totals say whether they are verified, estimated or incomplete; a null value is unknown, never zero. original_text is the athlete's own words; later corrections win. Use it to answer what they ate and before making fueling comments. Read-only.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "date": {
+     "format": "date",
+     "type": "string"
+    },
+    "until_date": {
+     "format": "date",
+     "type": "string"
+    }
+   },
+   "required": [
+    "date"
+   ],
+   "type": "object"
+  },
+  "name": "get_nutrition_day",
+  "title": "Get a day's meals and totals"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": true
+  },
+  "description": "The athlete's saved training plan: the prescribed runs, strength, mobility, cross-training and rest sessions for the Monday-to-Sunday week containing a date (default today). Use it for 'what am I training tomorrow?' (pass tomorrow's date) and before planning or changing any week. The requested day comes back in full (run blocks, strength exercises with sets, weights and RPE); other days are one-line summaries; use get_planned_workout for any single session. This is the plan, not what happened: planned is not completed, 'proposed' is an unconfirmed draft, and a week with no plan saved must be reported as such, never reconstructed from memory. coordination_facts show where heavy lower-body lifting sits next to runs. Read-only.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "date": {
+     "description": "Any date in the week; defaults to today (the server knows today's date).",
+     "format": "date",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "name": "get_training_week",
+  "title": "Get the saved training plan for a week"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": true
+  },
+  "description": "One planned session in full: description, purpose, targets, the structured run blocks or strength exercises, status, and its revision history. Read-only.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "session_id": {
+     "pattern": "s_[0-9a-f]{8}",
+     "type": "string"
+    }
+   },
+   "required": [
+    "session_id"
+   ],
+   "type": "object"
+  },
+  "name": "get_planned_workout",
+  "title": "Get one planned workout"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Save the athlete's own words about a workout (or a day) in the training journal, verbatim, with an optional structured interpretation. Find the run first with get_training_context; if more than one run could match, ask. Repeating the same words for the same run is safe and adds nothing.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "activity_date": {
+     "description": "The local date you believe that activity is on. Used to catch a wrong activity ID.",
+     "format": "date",
+     "type": "string"
+    },
+    "garmin_activity_id": {
+     "description": "From get_training_context or get_workout_details. Omit only for a note that is not about one run.",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "note_date": {
+     "description": "For a note not about one run: the day it is about.",
+     "format": "date",
+     "type": "string"
+    },
+    "structured": {
+     "additionalProperties": false,
+     "description": "Optional interpretation of the athlete's words. Only include fields the words support; leave the rest out.",
+     "properties": {
+      "confidence": {
+       "description": "How sure the assistant is that these fields match what the athlete meant",
+       "enum": [
+        "low",
+        "medium",
+        "high"
+       ],
+       "type": "string"
+      },
+      "fatigue": {
+       "description": "Fatigue level, 1 fresh to 10 exhausted",
+       "maximum": 10,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "felt": {
+       "description": "Overall perceived performance",
+       "enum": [
+        "great",
+        "good",
+        "okay",
+        "poor",
+        "bad"
+       ],
+       "type": "string"
+      },
+      "fueling": {
+       "description": "What the athlete said about food, drink or fuel",
+       "maxLength": 300,
+       "type": "string"
+      },
+      "fueling_assessment": {
+       "description": "The athlete's own verdict on fueling, only if stated",
+       "enum": [
+        "well_fueled",
+        "underfueled",
+        "overfueled",
+        "gi_trouble"
+       ],
+       "type": "string"
+      },
+      "highlights": {
+       "description": "What went well, short phrases",
+       "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 8,
+       "type": "array"
+      },
+      "recovery": {
+       "description": "Recovery or how the body feels afterwards",
+       "maxLength": 200,
+       "type": "string"
+      },
+      "rpe": {
+       "description": "Rate of perceived exertion, 1 (very easy) to 10 (maximal). Only if the athlete said or clearly implied it.",
+       "maximum": 10,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "segments": {
+       "description": "Parts of the run described separately, in miles from the start",
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "felt": {
+          "enum": [
+           "great",
+           "good",
+           "okay",
+           "poor",
+           "bad"
+          ],
+          "type": "string"
+         },
+         "from_mile": {
+          "maximum": 200,
+          "minimum": 0,
+          "type": "number"
+         },
+         "note": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "to_mile": {
+          "maximum": 200,
+          "minimum": 0,
+          "type": "number"
+         }
+        },
+        "required": [
+         "from_mile",
+         "to_mile"
+        ],
+        "type": "object"
+       },
+       "maxItems": 8,
+       "type": "array"
+      },
+      "soreness": {
+       "description": "Body areas that were sore, in the athlete's terms",
+       "items": {
+        "maxLength": 40,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 10,
+       "type": "array"
+      },
+      "struggles": {
+       "description": "What was hard, short phrases",
+       "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 8,
+       "type": "array"
+      },
+      "terrain": {
+       "description": "Terrain or route comments (hills, trail, track)",
+       "maxLength": 200,
+       "type": "string"
+      },
+      "weather": {
+       "description": "Weather or wind comments",
+       "maxLength": 200,
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "text": {
+     "description": "The athlete's own words, exactly as said or typed. Not a summary, not corrected.",
+     "maxLength": 4000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "text",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "add_training_note",
+  "title": "journal.add_note"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Record a correction or addition to an existing note, in the athlete's words, and update only the structured fields that changed. The original words are kept. Use this instead of adding a second note when the athlete is fixing or extending what they just said.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "clear_fields": {
+     "description": "Fields to remove because the athlete retracted them",
+     "items": {
+      "enum": [
+       "rpe",
+       "felt",
+       "fatigue",
+       "soreness",
+       "weather",
+       "terrain",
+       "fueling",
+       "fueling_assessment",
+       "recovery",
+       "highlights",
+       "struggles",
+       "segments",
+       "confidence"
+      ],
+      "type": "string"
+     },
+     "maxItems": 12,
+     "type": "array"
+    },
+    "expected_revision": {
+     "description": "The revision you last saw; a mismatch means the note changed meanwhile",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "note_id": {
+     "description": "The note_id returned when the note was saved or by get_training_notes",
+     "pattern": "n_[0-9a-f]{8}",
+     "type": "string"
+    },
+    "structured": {
+     "additionalProperties": false,
+     "description": "Only the fields that change. They replace the same fields in the note.",
+     "properties": {
+      "confidence": {
+       "description": "How sure the assistant is that these fields match what the athlete meant",
+       "enum": [
+        "low",
+        "medium",
+        "high"
+       ],
+       "type": "string"
+      },
+      "fatigue": {
+       "description": "Fatigue level, 1 fresh to 10 exhausted",
+       "maximum": 10,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "felt": {
+       "description": "Overall perceived performance",
+       "enum": [
+        "great",
+        "good",
+        "okay",
+        "poor",
+        "bad"
+       ],
+       "type": "string"
+      },
+      "fueling": {
+       "description": "What the athlete said about food, drink or fuel",
+       "maxLength": 300,
+       "type": "string"
+      },
+      "fueling_assessment": {
+       "description": "The athlete's own verdict on fueling, only if stated",
+       "enum": [
+        "well_fueled",
+        "underfueled",
+        "overfueled",
+        "gi_trouble"
+       ],
+       "type": "string"
+      },
+      "highlights": {
+       "description": "What went well, short phrases",
+       "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 8,
+       "type": "array"
+      },
+      "recovery": {
+       "description": "Recovery or how the body feels afterwards",
+       "maxLength": 200,
+       "type": "string"
+      },
+      "rpe": {
+       "description": "Rate of perceived exertion, 1 (very easy) to 10 (maximal). Only if the athlete said or clearly implied it.",
+       "maximum": 10,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "segments": {
+       "description": "Parts of the run described separately, in miles from the start",
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "felt": {
+          "enum": [
+           "great",
+           "good",
+           "okay",
+           "poor",
+           "bad"
+          ],
+          "type": "string"
+         },
+         "from_mile": {
+          "maximum": 200,
+          "minimum": 0,
+          "type": "number"
+         },
+         "note": {
+          "maxLength": 200,
+          "type": "string"
+         },
+         "to_mile": {
+          "maximum": 200,
+          "minimum": 0,
+          "type": "number"
+         }
+        },
+        "required": [
+         "from_mile",
+         "to_mile"
+        ],
+        "type": "object"
+       },
+       "maxItems": 8,
+       "type": "array"
+      },
+      "soreness": {
+       "description": "Body areas that were sore, in the athlete's terms",
+       "items": {
+        "maxLength": 40,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 10,
+       "type": "array"
+      },
+      "struggles": {
+       "description": "What was hard, short phrases",
+       "items": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 8,
+       "type": "array"
+      },
+      "terrain": {
+       "description": "Terrain or route comments (hills, trail, track)",
+       "maxLength": 200,
+       "type": "string"
+      },
+      "weather": {
+       "description": "Weather or wind comments",
+       "maxLength": 200,
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "text": {
+     "description": "The athlete's own words for this correction or addition, verbatim",
+     "maxLength": 4000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "note_id",
+    "text",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "correct_training_note",
+  "title": "journal.correct_note"
+ },
+ {
+  "annotations": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Remove a note from the journal (it is hidden, not erased). HIGH IMPACT: this only proposes the change and returns a preview and a one-time confirm_token. Show the user, and call confirm_change only after they agree.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "note_id": {
+     "pattern": "n_[0-9a-f]{8}",
+     "type": "string"
+    }
+   },
+   "required": [
+    "note_id"
+   ],
+   "type": "object"
+  },
+  "name": "delete_training_note",
+  "title": "journal.delete_note"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Save a food so it can be reused: a USDA entry (source=usda with fdc_id from resolve_food), values the athlete read from a package label (source=label, per serving or per 100 g/ml; use overrides_fdc_id so the label replaces a USDA branded entry), or your own approximate values (source=estimate, which stays marked as an estimate). Never invent values: leave out any nutrient the athlete did not give.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "basis": {
+     "description": "Whether the values are per 100 g or per 100 ml (label and estimate only)",
+     "enum": [
+      "g",
+      "ml"
+     ],
+     "type": "string"
+    },
+    "brand": {
+     "maxLength": 80,
+     "type": "string"
+    },
+    "fdc_id": {
+     "description": "For source=usda: the ID from resolve_food",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "label_serving": {
+     "additionalProperties": false,
+     "description": "Alternative to per_100: the values for one serving as printed on the package",
+     "properties": {
+      "amount": {
+       "maximum": 5000,
+       "minimum": 0.1,
+       "type": "number"
+      },
+      "calories": {
+       "description": "kcal",
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      },
+      "carbs_g": {
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      },
+      "fat_g": {
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      },
+      "protein_g": {
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      },
+      "unit": {
+       "enum": [
+        "g",
+        "ml"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "amount",
+      "unit"
+     ],
+     "type": "object"
+    },
+    "name": {
+     "description": "The name to save it under, e.g. 'Egg Beaters' or 'Maurten Gel 100'",
+     "maxLength": 80,
+     "minLength": 1,
+     "type": "string"
+    },
+    "note": {
+     "maxLength": 200,
+     "minLength": 1,
+     "type": "string"
+    },
+    "overrides_fdc_id": {
+     "description": "For a label food that should replace this USDA entry whenever it is used",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "per_100": {
+     "additionalProperties": false,
+     "description": "Values per 100 of the basis. Leave out any nutrient the athlete did not give.",
+     "properties": {
+      "calories": {
+       "description": "kcal",
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      },
+      "carbs_g": {
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      },
+      "fat_g": {
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      },
+      "protein_g": {
+       "maximum": 100000,
+       "minimum": 0,
+       "type": "number"
+      }
+     },
+     "type": "object"
+    },
+    "portions": {
+     "description": "Household measures: '1 large' = 50 g, '3 tbsp' = 46 g",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "amount": {
+        "description": "How many of the measure the label describes (default 1)",
+        "maximum": 1000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "base": {
+        "description": "Its weight in g (or volume in ml, if the basis is ml)",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "label": {
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       "unit": {
+        "description": "Only for a measure like cup or tbsp; leave out for counts like 'large'",
+        "enum": [
+         "ml",
+         "l",
+         "fl_oz",
+         "cup",
+         "tbsp",
+         "tsp",
+         "g",
+         "kg",
+         "oz",
+         "lb"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "label",
+       "base"
+      ],
+      "type": "object"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "replace": {
+     "description": "Set true to replace an existing saved food of the same name with new values",
+     "type": "boolean"
+    },
+    "source": {
+     "description": "usda: a FoodData Central entry (give fdc_id). label: values the athlete read from the package. estimate: your own approximate values.",
+     "enum": [
+      "usda",
+      "label",
+      "estimate"
+     ],
+     "type": "string"
+    },
+    "text": {
+     "description": "The athlete's own words about this food, verbatim",
+     "maxLength": 2000,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name",
+    "source",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "save_food",
+  "title": "nutrition.save_food"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Save a reusable recipe such as 'classic breakfast' from the athlete's own description. Each item names a food (saved food_id or a USDA fdc_id looked up with resolve_food) and a quantity; leave out the amount if the athlete gave none. Returns the recipe's totals with what is unknown or estimated.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "items": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "amount": {
+        "description": "How much, in `unit`. Leave out entirely when the athlete gave no quantity ('some'): it then stays unknown, never zero.",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_high": {
+        "description": "Optional upper end of the range",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_low": {
+        "description": "Optional lower end when the athlete gave a range ('1 to 1.5 servings')",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "fdc_id": {
+        "description": "A USDA FoodData Central ID you looked up with resolve_food first",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "food": {
+        "description": "A saved food's food_id from resolve_food",
+        "pattern": "f_[0-9a-f]{8}",
+        "type": "string"
+       },
+       "key": {
+        "description": "Short handle for this item, e.g. 'eggs'. Optional: made from the food name.",
+        "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+        "type": "string"
+       },
+       "name": {
+        "description": "Optional display name in the athlete's words",
+        "maxLength": 80,
+        "minLength": 1,
+        "type": "string"
+       },
+       "note": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "portion": {
+        "description": "For unit=count: which size, as named in the food's portions, e.g. 'large' or 'slice'",
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       "precision": {
+        "description": "weighed (scale or stated grams), measured (cup/spoon), counted (whole units), estimated (eyeballed, 'about', 'some'). Default estimated.",
+        "enum": [
+         "weighed",
+         "measured",
+         "counted",
+         "estimated"
+        ],
+        "type": "string"
+       },
+       "unit": {
+        "description": "g, kg, oz, lb, ml, l, fl_oz, cup, tbsp, tsp, serving (the food's own serving size), or count (use with portion)",
+        "enum": [
+         "g",
+         "kg",
+         "oz",
+         "lb",
+         "ml",
+         "l",
+         "fl_oz",
+         "cup",
+         "tbsp",
+         "tsp",
+         "serving",
+         "count"
+        ],
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "maxItems": 25,
+     "minItems": 1,
+     "type": "array"
+    },
+    "name": {
+     "description": "e.g. 'classic breakfast'",
+     "maxLength": 60,
+     "minLength": 1,
+     "type": "string"
+    },
+    "text": {
+     "description": "The athlete's own description of the recipe, verbatim",
+     "maxLength": 2000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "unspecified": {
+     "description": "Things the athlete said they had but gave no usable amount for (e.g. 'cooking oil'). They are listed as not counted, never guessed.",
+     "items": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "update_existing": {
+     "description": "Set true to save a new revision of a recipe that already exists",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "name",
+    "text",
+    "items",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "save_recipe",
+  "title": "nutrition.save_recipe"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Log a meal for a date. Pass the athlete's own words in text. Either use a saved recipe (with exclude for things they did not have, adjust for different quantities, substitute for swaps) or list foods in items; items can also add extras to a recipe. Quantities not given stay unknown, not zero. Repeating the same words is safe. A second meal of the same type on the same date needs add_another=true; to fix a meal already logged use correct_meal.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "add_another": {
+     "description": "Set true only when the athlete really had a second meal of this type on this date",
+     "type": "boolean"
+    },
+    "adjust": {
+     "description": "Change the quantity of items by key (e.g. 'more creamer')",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "amount": {
+        "description": "How much, in `unit`. Leave out entirely when the athlete gave no quantity ('some'): it then stays unknown, never zero.",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_high": {
+        "description": "Optional upper end of the range",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_low": {
+        "description": "Optional lower end when the athlete gave a range ('1 to 1.5 servings')",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "key": {
+        "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+        "type": "string"
+       },
+       "note": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "portion": {
+        "description": "For unit=count: which size, as named in the food's portions, e.g. 'large' or 'slice'",
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       "precision": {
+        "description": "weighed (scale or stated grams), measured (cup/spoon), counted (whole units), estimated (eyeballed, 'about', 'some'). Default estimated.",
+        "enum": [
+         "weighed",
+         "measured",
+         "counted",
+         "estimated"
+        ],
+        "type": "string"
+       },
+       "unit": {
+        "description": "g, kg, oz, lb, ml, l, fl_oz, cup, tbsp, tsp, serving (the food's own serving size), or count (use with portion)",
+        "enum": [
+         "g",
+         "kg",
+         "oz",
+         "lb",
+         "ml",
+         "l",
+         "fl_oz",
+         "cup",
+         "tbsp",
+         "tsp",
+         "serving",
+         "count"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "key"
+      ],
+      "type": "object"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "exclude": {
+     "description": "Recipe items the athlete did NOT have ('no banana'), by item key",
+     "items": {
+      "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+      "type": "string"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "garmin_activity_id": {
+     "description": "Optional: the run this meal was before, during or after",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "items": {
+     "description": "Additional foods not in the recipe",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "amount": {
+        "description": "How much, in `unit`. Leave out entirely when the athlete gave no quantity ('some'): it then stays unknown, never zero.",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_high": {
+        "description": "Optional upper end of the range",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_low": {
+        "description": "Optional lower end when the athlete gave a range ('1 to 1.5 servings')",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "fdc_id": {
+        "description": "A USDA FoodData Central ID you looked up with resolve_food first",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "food": {
+        "description": "A saved food's food_id from resolve_food",
+        "pattern": "f_[0-9a-f]{8}",
+        "type": "string"
+       },
+       "key": {
+        "description": "Short handle for this item, e.g. 'eggs'. Optional: made from the food name.",
+        "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+        "type": "string"
+       },
+       "name": {
+        "description": "Optional display name in the athlete's words",
+        "maxLength": 80,
+        "minLength": 1,
+        "type": "string"
+       },
+       "note": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "portion": {
+        "description": "For unit=count: which size, as named in the food's portions, e.g. 'large' or 'slice'",
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       "precision": {
+        "description": "weighed (scale or stated grams), measured (cup/spoon), counted (whole units), estimated (eyeballed, 'about', 'some'). Default estimated.",
+        "enum": [
+         "weighed",
+         "measured",
+         "counted",
+         "estimated"
+        ],
+        "type": "string"
+       },
+       "unit": {
+        "description": "g, kg, oz, lb, ml, l, fl_oz, cup, tbsp, tsp, serving (the food's own serving size), or count (use with portion)",
+        "enum": [
+         "g",
+         "kg",
+         "oz",
+         "lb",
+         "ml",
+         "l",
+         "fl_oz",
+         "cup",
+         "tbsp",
+         "tsp",
+         "serving",
+         "count"
+        ],
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "meal_date": {
+     "description": "The local date the athlete ate it",
+     "format": "date",
+     "type": "string"
+    },
+    "meal_type": {
+     "enum": [
+      "breakfast",
+      "lunch",
+      "dinner",
+      "snack",
+      "pre_workout",
+      "during_workout",
+      "post_workout",
+      "drink"
+     ],
+     "type": "string"
+    },
+    "not_eaten": {
+     "description": "Things the athlete explicitly said they did NOT have ('no banana'). Recorded as not eaten, never as an item or a zero.",
+     "items": {
+      "maxLength": 60,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "recipe": {
+     "description": "A saved recipe's name or recipe_id, e.g. 'classic breakfast'",
+     "maxLength": 60,
+     "minLength": 1,
+     "type": "string"
+    },
+    "substitute": {
+     "description": "Replace an item by key with a different food",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "key": {
+        "description": "The item being replaced",
+        "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+        "type": "string"
+       },
+       "with": {
+        "additionalProperties": false,
+        "properties": {
+         "amount": {
+          "description": "How much, in `unit`. Leave out entirely when the athlete gave no quantity ('some'): it then stays unknown, never zero.",
+          "maximum": 100000,
+          "minimum": 0.001,
+          "type": "number"
+         },
+         "amount_high": {
+          "description": "Optional upper end of the range",
+          "maximum": 100000,
+          "minimum": 0.001,
+          "type": "number"
+         },
+         "amount_low": {
+          "description": "Optional lower end when the athlete gave a range ('1 to 1.5 servings')",
+          "maximum": 100000,
+          "minimum": 0.001,
+          "type": "number"
+         },
+         "fdc_id": {
+          "description": "A USDA FoodData Central ID you looked up with resolve_food first",
+          "minimum": 1,
+          "type": "integer"
+         },
+         "food": {
+          "description": "A saved food's food_id from resolve_food",
+          "pattern": "f_[0-9a-f]{8}",
+          "type": "string"
+         },
+         "key": {
+          "description": "Short handle for this item, e.g. 'eggs'. Optional: made from the food name.",
+          "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+          "type": "string"
+         },
+         "name": {
+          "description": "Optional display name in the athlete's words",
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "note": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+         },
+         "portion": {
+          "description": "For unit=count: which size, as named in the food's portions, e.g. 'large' or 'slice'",
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+         },
+         "precision": {
+          "description": "weighed (scale or stated grams), measured (cup/spoon), counted (whole units), estimated (eyeballed, 'about', 'some'). Default estimated.",
+          "enum": [
+           "weighed",
+           "measured",
+           "counted",
+           "estimated"
+          ],
+          "type": "string"
+         },
+         "unit": {
+          "description": "g, kg, oz, lb, ml, l, fl_oz, cup, tbsp, tsp, serving (the food's own serving size), or count (use with portion)",
+          "enum": [
+           "g",
+           "kg",
+           "oz",
+           "lb",
+           "ml",
+           "l",
+           "fl_oz",
+           "cup",
+           "tbsp",
+           "tsp",
+           "serving",
+           "count"
+          ],
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      },
+      "required": [
+       "key",
+       "with"
+      ],
+      "type": "object"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "text": {
+     "description": "The athlete's own words about the meal, exactly as said. Not a summary.",
+     "maxLength": 2000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "time": {
+     "description": "Local time HH:MM, only if the athlete said it",
+     "pattern": "([01][0-9]|2[0-3]):[0-5][0-9]",
+     "type": "string"
+    },
+    "unspecified": {
+     "description": "Things the athlete said they had but gave no usable amount for (e.g. 'cooking oil'). They are listed as not counted, never guessed.",
+     "items": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    }
+   },
+   "required": [
+    "meal_date",
+    "meal_type",
+    "text",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "log_meal",
+  "title": "nutrition.log_meal"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Correct a meal already logged (same meal_id, new revision, no duplicate meal): change quantities (adjust), remove items they did not have, swap foods (substitute), add items, or change date, type or time. Give the athlete's correction words in text. The original words are kept.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "adjust": {
+     "description": "Change the quantity of items by key (e.g. 'more creamer')",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "amount": {
+        "description": "How much, in `unit`. Leave out entirely when the athlete gave no quantity ('some'): it then stays unknown, never zero.",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_high": {
+        "description": "Optional upper end of the range",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_low": {
+        "description": "Optional lower end when the athlete gave a range ('1 to 1.5 servings')",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "key": {
+        "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+        "type": "string"
+       },
+       "note": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "portion": {
+        "description": "For unit=count: which size, as named in the food's portions, e.g. 'large' or 'slice'",
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       "precision": {
+        "description": "weighed (scale or stated grams), measured (cup/spoon), counted (whole units), estimated (eyeballed, 'about', 'some'). Default estimated.",
+        "enum": [
+         "weighed",
+         "measured",
+         "counted",
+         "estimated"
+        ],
+        "type": "string"
+       },
+       "unit": {
+        "description": "g, kg, oz, lb, ml, l, fl_oz, cup, tbsp, tsp, serving (the food's own serving size), or count (use with portion)",
+        "enum": [
+         "g",
+         "kg",
+         "oz",
+         "lb",
+         "ml",
+         "l",
+         "fl_oz",
+         "cup",
+         "tbsp",
+         "tsp",
+         "serving",
+         "count"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "key"
+      ],
+      "type": "object"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "expected_revision": {
+     "description": "The revision you last saw",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "items": {
+     "description": "Additional foods not in the recipe",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "amount": {
+        "description": "How much, in `unit`. Leave out entirely when the athlete gave no quantity ('some'): it then stays unknown, never zero.",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_high": {
+        "description": "Optional upper end of the range",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "amount_low": {
+        "description": "Optional lower end when the athlete gave a range ('1 to 1.5 servings')",
+        "maximum": 100000,
+        "minimum": 0.001,
+        "type": "number"
+       },
+       "fdc_id": {
+        "description": "A USDA FoodData Central ID you looked up with resolve_food first",
+        "minimum": 1,
+        "type": "integer"
+       },
+       "food": {
+        "description": "A saved food's food_id from resolve_food",
+        "pattern": "f_[0-9a-f]{8}",
+        "type": "string"
+       },
+       "key": {
+        "description": "Short handle for this item, e.g. 'eggs'. Optional: made from the food name.",
+        "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+        "type": "string"
+       },
+       "name": {
+        "description": "Optional display name in the athlete's words",
+        "maxLength": 80,
+        "minLength": 1,
+        "type": "string"
+       },
+       "note": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "portion": {
+        "description": "For unit=count: which size, as named in the food's portions, e.g. 'large' or 'slice'",
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       "precision": {
+        "description": "weighed (scale or stated grams), measured (cup/spoon), counted (whole units), estimated (eyeballed, 'about', 'some'). Default estimated.",
+        "enum": [
+         "weighed",
+         "measured",
+         "counted",
+         "estimated"
+        ],
+        "type": "string"
+       },
+       "unit": {
+        "description": "g, kg, oz, lb, ml, l, fl_oz, cup, tbsp, tsp, serving (the food's own serving size), or count (use with portion)",
+        "enum": [
+         "g",
+         "kg",
+         "oz",
+         "lb",
+         "ml",
+         "l",
+         "fl_oz",
+         "cup",
+         "tbsp",
+         "tsp",
+         "serving",
+         "count"
+        ],
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "meal_date": {
+     "format": "date",
+     "type": "string"
+    },
+    "meal_id": {
+     "pattern": "m_[0-9a-f]{8}",
+     "type": "string"
+    },
+    "meal_type": {
+     "enum": [
+      "breakfast",
+      "lunch",
+      "dinner",
+      "snack",
+      "pre_workout",
+      "during_workout",
+      "post_workout",
+      "drink"
+     ],
+     "type": "string"
+    },
+    "not_eaten": {
+     "description": "More things the athlete says they did not have; added to the existing list",
+     "items": {
+      "maxLength": 60,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    },
+    "remove": {
+     "description": "Items the athlete did not actually have, by item key",
+     "items": {
+      "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+      "type": "string"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "substitute": {
+     "description": "Replace an item by key with a different food",
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "key": {
+        "description": "The item being replaced",
+        "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+        "type": "string"
+       },
+       "with": {
+        "additionalProperties": false,
+        "properties": {
+         "amount": {
+          "description": "How much, in `unit`. Leave out entirely when the athlete gave no quantity ('some'): it then stays unknown, never zero.",
+          "maximum": 100000,
+          "minimum": 0.001,
+          "type": "number"
+         },
+         "amount_high": {
+          "description": "Optional upper end of the range",
+          "maximum": 100000,
+          "minimum": 0.001,
+          "type": "number"
+         },
+         "amount_low": {
+          "description": "Optional lower end when the athlete gave a range ('1 to 1.5 servings')",
+          "maximum": 100000,
+          "minimum": 0.001,
+          "type": "number"
+         },
+         "fdc_id": {
+          "description": "A USDA FoodData Central ID you looked up with resolve_food first",
+          "minimum": 1,
+          "type": "integer"
+         },
+         "food": {
+          "description": "A saved food's food_id from resolve_food",
+          "pattern": "f_[0-9a-f]{8}",
+          "type": "string"
+         },
+         "key": {
+          "description": "Short handle for this item, e.g. 'eggs'. Optional: made from the food name.",
+          "pattern": "[a-z0-9][a-z0-9-]{0,29}",
+          "type": "string"
+         },
+         "name": {
+          "description": "Optional display name in the athlete's words",
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "note": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+         },
+         "portion": {
+          "description": "For unit=count: which size, as named in the food's portions, e.g. 'large' or 'slice'",
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+         },
+         "precision": {
+          "description": "weighed (scale or stated grams), measured (cup/spoon), counted (whole units), estimated (eyeballed, 'about', 'some'). Default estimated.",
+          "enum": [
+           "weighed",
+           "measured",
+           "counted",
+           "estimated"
+          ],
+          "type": "string"
+         },
+         "unit": {
+          "description": "g, kg, oz, lb, ml, l, fl_oz, cup, tbsp, tsp, serving (the food's own serving size), or count (use with portion)",
+          "enum": [
+           "g",
+           "kg",
+           "oz",
+           "lb",
+           "ml",
+           "l",
+           "fl_oz",
+           "cup",
+           "tbsp",
+           "tsp",
+           "serving",
+           "count"
+          ],
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      },
+      "required": [
+       "key",
+       "with"
+      ],
+      "type": "object"
+     },
+     "maxItems": 25,
+     "type": "array"
+    },
+    "text": {
+     "description": "The athlete's own words for this correction, verbatim",
+     "maxLength": 2000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "time": {
+     "description": "Local time HH:MM, only if the athlete said it",
+     "pattern": "([01][0-9]|2[0-3]):[0-5][0-9]",
+     "type": "string"
+    },
+    "unspecified": {
+     "description": "Replaces the whole list of not-counted items; an empty list clears it",
+     "items": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     },
+     "maxItems": 10,
+     "type": "array"
+    }
+   },
+   "required": [
+    "meal_id",
+    "text",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "correct_meal",
+  "title": "nutrition.correct_meal"
+ },
+ {
+  "annotations": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Remove a meal from the log (it is hidden, not erased). Needs confirmation. HIGH IMPACT: this only proposes the change and returns a preview and a one-time confirm_token. Show the user, and call confirm_change only after they agree.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "meal_id": {
+     "pattern": "m_[0-9a-f]{8}",
+     "type": "string"
+    }
+   },
+   "required": [
+    "meal_id"
+   ],
+   "type": "object"
+  },
+  "name": "delete_meal",
+  "title": "nutrition.delete_meal"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Save a structured Monday-to-Sunday training plan (runs, strength, mobility, cross-training, rest; several sessions per day are fine). Runs use blocks (warmup, work, recovery, cooldown, and repeat groups such as 4 x (8 min threshold, 2 min jog)); strength uses exercises with warmup and working sets, weights, RPE or RIR, rest and supersets. Save as proposed first, show the athlete, and call confirm_week_plan only after they agree. Plan from their actual Garmin data and notes, not from memory of the conversation. A week that already has sessions is refused unless replace=true; to change one session use update_planned_session.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "replace": {
+     "description": "Set true to replace the sessions already saved for this week. Otherwise a week that already has sessions is refused.",
+     "type": "boolean"
+    },
+    "sessions": {
+     "items": {
+      "additionalProperties": false,
+      "properties": {
+       "category": {
+        "enum": [
+         "run",
+         "strength",
+         "mobility",
+         "cross_training",
+         "rest"
+        ],
+        "type": "string"
+       },
+       "description": {
+        "maxLength": 1000,
+        "minLength": 1,
+        "type": "string"
+       },
+       "intensity": {
+        "description": "Planned overall intensity, as the coach judges it",
+        "enum": [
+         "easy",
+         "moderate",
+         "hard",
+         "very_hard"
+        ],
+        "type": "string"
+       },
+       "planned_rpe": {
+        "maximum": 10,
+        "minimum": 1,
+        "type": "number"
+       },
+       "purpose": {
+        "description": "Why this session is in the week",
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+       },
+       "session_date": {
+        "format": "date",
+        "type": "string"
+       },
+       "structure": {
+        "additionalProperties": false,
+        "description": "Workout instructions. Runs use blocks; strength and mobility use exercises.",
+        "properties": {
+         "blocks": {
+          "items": {
+           "additionalProperties": false,
+           "description": "A run part (set kind) or a repeated group (set repeat and blocks)",
+           "properties": {
+            "blocks": {
+             "description": "The parts that make up one repetition",
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "distance_mi": {
+                "maximum": 100,
+                "minimum": 0.01,
+                "type": "number"
+               },
+               "duration_min": {
+                "maximum": 600,
+                "minimum": 0.1,
+                "type": "number"
+               },
+               "effort": {
+                "enum": [
+                 "easy",
+                 "steady",
+                 "marathon",
+                 "tempo",
+                 "threshold",
+                 "vo2max",
+                 "race_pace",
+                 "repetition",
+                 "strides",
+                 "recovery_jog",
+                 "other"
+                ],
+                "type": "string"
+               },
+               "hr_bpm_high": {
+                "maximum": 230,
+                "minimum": 40,
+                "type": "integer"
+               },
+               "hr_bpm_low": {
+                "maximum": 230,
+                "minimum": 40,
+                "type": "integer"
+               },
+               "kind": {
+                "description": "What this part of the run is",
+                "enum": [
+                 "warmup",
+                 "work",
+                 "recovery",
+                 "cooldown",
+                 "steady",
+                 "rest"
+                ],
+                "type": "string"
+               },
+               "label": {
+                "description": "Short name, e.g. 'threshold'",
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+               },
+               "note": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+               },
+               "pace_s_per_mi_fast": {
+                "description": "Faster end of the target pace range, seconds per mile",
+                "maximum": 1800,
+                "minimum": 180,
+                "type": "number"
+               },
+               "pace_s_per_mi_slow": {
+                "description": "Slower end of the target pace range, seconds per mile",
+                "maximum": 1800,
+                "minimum": 180,
+                "type": "number"
+               },
+               "rpe_high": {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "number"
+               },
+               "rpe_low": {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "number"
+               },
+               "to_total_mi": {
+                "description": "Run until the whole session reaches this distance ('cooldown to reach 9 miles')",
+                "maximum": 100,
+                "minimum": 0.1,
+                "type": "number"
+               }
+              },
+              "type": "object"
+             },
+             "maxItems": 10,
+             "minItems": 1,
+             "type": "array"
+            },
+            "distance_mi": {
+             "maximum": 100,
+             "minimum": 0.01,
+             "type": "number"
+            },
+            "duration_min": {
+             "maximum": 600,
+             "minimum": 0.1,
+             "type": "number"
+            },
+            "effort": {
+             "enum": [
+              "easy",
+              "steady",
+              "marathon",
+              "tempo",
+              "threshold",
+              "vo2max",
+              "race_pace",
+              "repetition",
+              "strides",
+              "recovery_jog",
+              "other"
+             ],
+             "type": "string"
+            },
+            "hr_bpm_high": {
+             "maximum": 230,
+             "minimum": 40,
+             "type": "integer"
+            },
+            "hr_bpm_low": {
+             "maximum": 230,
+             "minimum": 40,
+             "type": "integer"
+            },
+            "kind": {
+             "description": "What this part of the run is",
+             "enum": [
+              "warmup",
+              "work",
+              "recovery",
+              "cooldown",
+              "steady",
+              "rest"
+             ],
+             "type": "string"
+            },
+            "label": {
+             "description": "Short name, e.g. 'threshold'",
+             "maxLength": 60,
+             "minLength": 1,
+             "type": "string"
+            },
+            "note": {
+             "maxLength": 200,
+             "minLength": 1,
+             "type": "string"
+            },
+            "pace_s_per_mi_fast": {
+             "description": "Faster end of the target pace range, seconds per mile",
+             "maximum": 1800,
+             "minimum": 180,
+             "type": "number"
+            },
+            "pace_s_per_mi_slow": {
+             "description": "Slower end of the target pace range, seconds per mile",
+             "maximum": 1800,
+             "minimum": 180,
+             "type": "number"
+            },
+            "repeat": {
+             "description": "Repeat the inner blocks this many times, e.g. 4 for 4 x (8 min threshold, 2 min jog)",
+             "maximum": 50,
+             "minimum": 2,
+             "type": "integer"
+            },
+            "rpe_high": {
+             "maximum": 10,
+             "minimum": 1,
+             "type": "number"
+            },
+            "rpe_low": {
+             "maximum": 10,
+             "minimum": 1,
+             "type": "number"
+            },
+            "to_total_mi": {
+             "description": "Run until the whole session reaches this distance ('cooldown to reach 9 miles')",
+             "maximum": 100,
+             "minimum": 0.1,
+             "type": "number"
+            }
+           },
+           "type": "object"
+          },
+          "maxItems": 20,
+          "type": "array"
+         },
+         "exercises": {
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "category": {
+             "description": "Required only for an exercise that is new to the library",
+             "enum": [
+              "squat",
+              "hinge",
+              "lunge",
+              "push",
+              "pull",
+              "calf",
+              "tibialis",
+              "hip",
+              "core",
+              "plyometric",
+              "carry",
+              "mobility",
+              "other"
+             ],
+             "type": "string"
+            },
+            "exercise_id": {
+             "description": "An existing exercise's id from get_training_week; otherwise it is found or created by name",
+             "pattern": "x_[0-9a-f]{8}",
+             "type": "string"
+            },
+            "muscle_groups": {
+             "description": "For a new exercise, e.g. quads, glutes",
+             "items": {
+              "maxLength": 30,
+              "minLength": 1,
+              "type": "string"
+             },
+             "maxItems": 8,
+             "type": "array"
+            },
+            "name": {
+             "maxLength": 80,
+             "minLength": 1,
+             "type": "string"
+            },
+            "note": {
+             "maxLength": 200,
+             "minLength": 1,
+             "type": "string"
+            },
+            "role": {
+             "enum": [
+              "main",
+              "accessory",
+              "prehab",
+              "plyometric",
+              "mobility",
+              "core"
+             ],
+             "type": "string"
+            },
+            "superset_group": {
+             "description": "Exercises sharing a letter are a superset",
+             "pattern": "[A-Z]",
+             "type": "string"
+            },
+            "unilateral": {
+             "description": "For a new exercise: done one side at a time",
+             "type": "boolean"
+            },
+            "warmup": {
+             "description": "Warmup sets, kept separate from working sets",
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "duration_s": {
+                "description": "For holds such as planks, instead of reps",
+                "maximum": 1800,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "note": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+               },
+               "per_hand": {
+                "description": "The weight is in each hand (dumbbells)",
+                "type": "boolean"
+               },
+               "per_side": {
+                "description": "The reps are for each leg or arm",
+                "type": "boolean"
+               },
+               "reps": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "reps_high": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "reps_low": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "rest_s": {
+                "maximum": 900,
+                "minimum": 0,
+                "type": "integer"
+               },
+               "rir": {
+                "description": "Repetitions in reserve",
+                "maximum": 10,
+                "minimum": 0,
+                "type": "number"
+               },
+               "rpe": {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "number"
+               },
+               "sets": {
+                "maximum": 20,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "tempo": {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+               },
+               "weight_unit": {
+                "enum": [
+                 "lb",
+                 "kg",
+                 "bodyweight"
+                ],
+                "type": "string"
+               },
+               "weight_value": {
+                "description": "Per hand when per_hand is true",
+                "maximum": 2000,
+                "minimum": 0,
+                "type": "number"
+               }
+              },
+              "type": "object"
+             },
+             "maxItems": 6,
+             "type": "array"
+            },
+            "work": {
+             "description": "Working sets; several groups for a top set plus back-offs",
+             "items": {
+              "additionalProperties": false,
+              "properties": {
+               "duration_s": {
+                "description": "For holds such as planks, instead of reps",
+                "maximum": 1800,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "note": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+               },
+               "per_hand": {
+                "description": "The weight is in each hand (dumbbells)",
+                "type": "boolean"
+               },
+               "per_side": {
+                "description": "The reps are for each leg or arm",
+                "type": "boolean"
+               },
+               "reps": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "reps_high": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "reps_low": {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "rest_s": {
+                "maximum": 900,
+                "minimum": 0,
+                "type": "integer"
+               },
+               "rir": {
+                "description": "Repetitions in reserve",
+                "maximum": 10,
+                "minimum": 0,
+                "type": "number"
+               },
+               "rpe": {
+                "maximum": 10,
+                "minimum": 1,
+                "type": "number"
+               },
+               "sets": {
+                "maximum": 20,
+                "minimum": 1,
+                "type": "integer"
+               },
+               "tempo": {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+               },
+               "weight_unit": {
+                "enum": [
+                 "lb",
+                 "kg",
+                 "bodyweight"
+                ],
+                "type": "string"
+               },
+               "weight_value": {
+                "description": "Per hand when per_hand is true",
+                "maximum": 2000,
+                "minimum": 0,
+                "type": "number"
+               }
+              },
+              "type": "object"
+             },
+             "maxItems": 6,
+             "minItems": 1,
+             "type": "array"
+            }
+           },
+           "required": [
+            "name",
+            "work"
+           ],
+           "type": "object"
+          },
+          "maxItems": 20,
+          "type": "array"
+         },
+         "notes": {
+          "maxLength": 500,
+          "minLength": 1,
+          "type": "string"
+         }
+        },
+        "type": "object"
+       },
+       "subtype": {
+        "description": "Run: easy, recovery, long, threshold, tempo, vo2max, progression, race_pace, fartlek, hills, other. Strength: lower, upper, full_body, runner_specific, prehab, plyometric, other.",
+        "maxLength": 30,
+        "minLength": 1,
+        "type": "string"
+       },
+       "target_distance_mi": {
+        "maximum": 100,
+        "minimum": 0.1,
+        "type": "number"
+       },
+       "target_duration_min": {
+        "maximum": 600,
+        "minimum": 1,
+        "type": "number"
+       },
+       "time": {
+        "description": "Local time HH:MM, only if there is one",
+        "pattern": "([01][0-9]|2[0-3]):[0-5][0-9]",
+        "type": "string"
+       },
+       "title": {
+        "maxLength": 80,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "session_date",
+       "category",
+       "title"
+      ],
+      "type": "object"
+     },
+     "maxItems": 21,
+     "minItems": 1,
+     "type": "array"
+    },
+    "state": {
+     "description": "proposed until the athlete agrees; confirmed only when they have. Default proposed.",
+     "enum": [
+      "proposed",
+      "confirmed"
+     ],
+     "type": "string"
+    },
+    "text": {
+     "description": "The athlete's own request that led to this plan, verbatim",
+     "maxLength": 1500,
+     "minLength": 1,
+     "type": "string"
+    },
+    "week_start": {
+     "description": "The Monday the week starts",
+     "format": "date",
+     "type": "string"
+    }
+   },
+   "required": [
+    "week_start",
+    "sessions",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "save_week_plan",
+  "title": "plan.save_week"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Change one planned session: reschedule it (session_date, time), edit its targets or structure, or set its status (completed, skipped) when the athlete says so. Every change is a revision with a reason; the structure you send replaces the old one. A confirmed session whose prescription changes is marked modified. Never mark a session completed unless the athlete says they did it.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "description": {
+     "maxLength": 1000,
+     "minLength": 1,
+     "type": "string"
+    },
+    "expected_revision": {
+     "description": "The revision you last saw",
+     "minimum": 1,
+     "type": "integer"
+    },
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "intensity": {
+     "description": "Planned overall intensity, as the coach judges it",
+     "enum": [
+      "easy",
+      "moderate",
+      "hard",
+      "very_hard"
+     ],
+     "type": "string"
+    },
+    "planned_rpe": {
+     "maximum": 10,
+     "minimum": 1,
+     "type": "number"
+    },
+    "purpose": {
+     "description": "Why this session is in the week",
+     "maxLength": 300,
+     "minLength": 1,
+     "type": "string"
+    },
+    "reason": {
+     "description": "Why, e.g. 'legs tired, moved heavy squats'",
+     "maxLength": 300,
+     "minLength": 1,
+     "type": "string"
+    },
+    "session_date": {
+     "format": "date",
+     "type": "string"
+    },
+    "session_id": {
+     "pattern": "s_[0-9a-f]{8}",
+     "type": "string"
+    },
+    "status": {
+     "description": "Only set when the athlete says so. completed and skipped are never assumed.",
+     "enum": [
+      "planned",
+      "completed",
+      "skipped",
+      "modified"
+     ],
+     "type": "string"
+    },
+    "structure": {
+     "additionalProperties": false,
+     "description": "Workout instructions. Runs use blocks; strength and mobility use exercises.",
+     "properties": {
+      "blocks": {
+       "items": {
+        "additionalProperties": false,
+        "description": "A run part (set kind) or a repeated group (set repeat and blocks)",
+        "properties": {
+         "blocks": {
+          "description": "The parts that make up one repetition",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "distance_mi": {
+             "maximum": 100,
+             "minimum": 0.01,
+             "type": "number"
+            },
+            "duration_min": {
+             "maximum": 600,
+             "minimum": 0.1,
+             "type": "number"
+            },
+            "effort": {
+             "enum": [
+              "easy",
+              "steady",
+              "marathon",
+              "tempo",
+              "threshold",
+              "vo2max",
+              "race_pace",
+              "repetition",
+              "strides",
+              "recovery_jog",
+              "other"
+             ],
+             "type": "string"
+            },
+            "hr_bpm_high": {
+             "maximum": 230,
+             "minimum": 40,
+             "type": "integer"
+            },
+            "hr_bpm_low": {
+             "maximum": 230,
+             "minimum": 40,
+             "type": "integer"
+            },
+            "kind": {
+             "description": "What this part of the run is",
+             "enum": [
+              "warmup",
+              "work",
+              "recovery",
+              "cooldown",
+              "steady",
+              "rest"
+             ],
+             "type": "string"
+            },
+            "label": {
+             "description": "Short name, e.g. 'threshold'",
+             "maxLength": 60,
+             "minLength": 1,
+             "type": "string"
+            },
+            "note": {
+             "maxLength": 200,
+             "minLength": 1,
+             "type": "string"
+            },
+            "pace_s_per_mi_fast": {
+             "description": "Faster end of the target pace range, seconds per mile",
+             "maximum": 1800,
+             "minimum": 180,
+             "type": "number"
+            },
+            "pace_s_per_mi_slow": {
+             "description": "Slower end of the target pace range, seconds per mile",
+             "maximum": 1800,
+             "minimum": 180,
+             "type": "number"
+            },
+            "rpe_high": {
+             "maximum": 10,
+             "minimum": 1,
+             "type": "number"
+            },
+            "rpe_low": {
+             "maximum": 10,
+             "minimum": 1,
+             "type": "number"
+            },
+            "to_total_mi": {
+             "description": "Run until the whole session reaches this distance ('cooldown to reach 9 miles')",
+             "maximum": 100,
+             "minimum": 0.1,
+             "type": "number"
+            }
+           },
+           "type": "object"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array"
+         },
+         "distance_mi": {
+          "maximum": 100,
+          "minimum": 0.01,
+          "type": "number"
+         },
+         "duration_min": {
+          "maximum": 600,
+          "minimum": 0.1,
+          "type": "number"
+         },
+         "effort": {
+          "enum": [
+           "easy",
+           "steady",
+           "marathon",
+           "tempo",
+           "threshold",
+           "vo2max",
+           "race_pace",
+           "repetition",
+           "strides",
+           "recovery_jog",
+           "other"
+          ],
+          "type": "string"
+         },
+         "hr_bpm_high": {
+          "maximum": 230,
+          "minimum": 40,
+          "type": "integer"
+         },
+         "hr_bpm_low": {
+          "maximum": 230,
+          "minimum": 40,
+          "type": "integer"
+         },
+         "kind": {
+          "description": "What this part of the run is",
+          "enum": [
+           "warmup",
+           "work",
+           "recovery",
+           "cooldown",
+           "steady",
+           "rest"
+          ],
+          "type": "string"
+         },
+         "label": {
+          "description": "Short name, e.g. 'threshold'",
+          "maxLength": 60,
+          "minLength": 1,
+          "type": "string"
+         },
+         "note": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+         },
+         "pace_s_per_mi_fast": {
+          "description": "Faster end of the target pace range, seconds per mile",
+          "maximum": 1800,
+          "minimum": 180,
+          "type": "number"
+         },
+         "pace_s_per_mi_slow": {
+          "description": "Slower end of the target pace range, seconds per mile",
+          "maximum": 1800,
+          "minimum": 180,
+          "type": "number"
+         },
+         "repeat": {
+          "description": "Repeat the inner blocks this many times, e.g. 4 for 4 x (8 min threshold, 2 min jog)",
+          "maximum": 50,
+          "minimum": 2,
+          "type": "integer"
+         },
+         "rpe_high": {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "number"
+         },
+         "rpe_low": {
+          "maximum": 10,
+          "minimum": 1,
+          "type": "number"
+         },
+         "to_total_mi": {
+          "description": "Run until the whole session reaches this distance ('cooldown to reach 9 miles')",
+          "maximum": 100,
+          "minimum": 0.1,
+          "type": "number"
+         }
+        },
+        "type": "object"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
+      "exercises": {
+       "items": {
+        "additionalProperties": false,
+        "properties": {
+         "category": {
+          "description": "Required only for an exercise that is new to the library",
+          "enum": [
+           "squat",
+           "hinge",
+           "lunge",
+           "push",
+           "pull",
+           "calf",
+           "tibialis",
+           "hip",
+           "core",
+           "plyometric",
+           "carry",
+           "mobility",
+           "other"
+          ],
+          "type": "string"
+         },
+         "exercise_id": {
+          "description": "An existing exercise's id from get_training_week; otherwise it is found or created by name",
+          "pattern": "x_[0-9a-f]{8}",
+          "type": "string"
+         },
+         "muscle_groups": {
+          "description": "For a new exercise, e.g. quads, glutes",
+          "items": {
+           "maxLength": 30,
+           "minLength": 1,
+           "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+         },
+         "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+         },
+         "note": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+         },
+         "role": {
+          "enum": [
+           "main",
+           "accessory",
+           "prehab",
+           "plyometric",
+           "mobility",
+           "core"
+          ],
+          "type": "string"
+         },
+         "superset_group": {
+          "description": "Exercises sharing a letter are a superset",
+          "pattern": "[A-Z]",
+          "type": "string"
+         },
+         "unilateral": {
+          "description": "For a new exercise: done one side at a time",
+          "type": "boolean"
+         },
+         "warmup": {
+          "description": "Warmup sets, kept separate from working sets",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "duration_s": {
+             "description": "For holds such as planks, instead of reps",
+             "maximum": 1800,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "note": {
+             "maxLength": 200,
+             "minLength": 1,
+             "type": "string"
+            },
+            "per_hand": {
+             "description": "The weight is in each hand (dumbbells)",
+             "type": "boolean"
+            },
+            "per_side": {
+             "description": "The reps are for each leg or arm",
+             "type": "boolean"
+            },
+            "reps": {
+             "maximum": 100,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "reps_high": {
+             "maximum": 100,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "reps_low": {
+             "maximum": 100,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "rest_s": {
+             "maximum": 900,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "rir": {
+             "description": "Repetitions in reserve",
+             "maximum": 10,
+             "minimum": 0,
+             "type": "number"
+            },
+            "rpe": {
+             "maximum": 10,
+             "minimum": 1,
+             "type": "number"
+            },
+            "sets": {
+             "maximum": 20,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "tempo": {
+             "maxLength": 20,
+             "minLength": 1,
+             "type": "string"
+            },
+            "weight_unit": {
+             "enum": [
+              "lb",
+              "kg",
+              "bodyweight"
+             ],
+             "type": "string"
+            },
+            "weight_value": {
+             "description": "Per hand when per_hand is true",
+             "maximum": 2000,
+             "minimum": 0,
+             "type": "number"
+            }
+           },
+           "type": "object"
+          },
+          "maxItems": 6,
+          "type": "array"
+         },
+         "work": {
+          "description": "Working sets; several groups for a top set plus back-offs",
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "duration_s": {
+             "description": "For holds such as planks, instead of reps",
+             "maximum": 1800,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "note": {
+             "maxLength": 200,
+             "minLength": 1,
+             "type": "string"
+            },
+            "per_hand": {
+             "description": "The weight is in each hand (dumbbells)",
+             "type": "boolean"
+            },
+            "per_side": {
+             "description": "The reps are for each leg or arm",
+             "type": "boolean"
+            },
+            "reps": {
+             "maximum": 100,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "reps_high": {
+             "maximum": 100,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "reps_low": {
+             "maximum": 100,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "rest_s": {
+             "maximum": 900,
+             "minimum": 0,
+             "type": "integer"
+            },
+            "rir": {
+             "description": "Repetitions in reserve",
+             "maximum": 10,
+             "minimum": 0,
+             "type": "number"
+            },
+            "rpe": {
+             "maximum": 10,
+             "minimum": 1,
+             "type": "number"
+            },
+            "sets": {
+             "maximum": 20,
+             "minimum": 1,
+             "type": "integer"
+            },
+            "tempo": {
+             "maxLength": 20,
+             "minLength": 1,
+             "type": "string"
+            },
+            "weight_unit": {
+             "enum": [
+              "lb",
+              "kg",
+              "bodyweight"
+             ],
+             "type": "string"
+            },
+            "weight_value": {
+             "description": "Per hand when per_hand is true",
+             "maximum": 2000,
+             "minimum": 0,
+             "type": "number"
+            }
+           },
+           "type": "object"
+          },
+          "maxItems": 6,
+          "minItems": 1,
+          "type": "array"
+         }
+        },
+        "required": [
+         "name",
+         "work"
+        ],
+        "type": "object"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
+      "notes": {
+       "maxLength": 500,
+       "minLength": 1,
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "subtype": {
+     "description": "Run: easy, recovery, long, threshold, tempo, vo2max, progression, race_pace, fartlek, hills, other. Strength: lower, upper, full_body, runner_specific, prehab, plyometric, other.",
+     "maxLength": 30,
+     "minLength": 1,
+     "type": "string"
+    },
+    "target_distance_mi": {
+     "maximum": 100,
+     "minimum": 0.1,
+     "type": "number"
+    },
+    "target_duration_min": {
+     "maximum": 600,
+     "minimum": 1,
+     "type": "number"
+    },
+    "text": {
+     "description": "The athlete's own words behind this change, verbatim",
+     "maxLength": 1500,
+     "minLength": 1,
+     "type": "string"
+    },
+    "time": {
+     "description": "Local time HH:MM, only if there is one",
+     "pattern": "([01][0-9]|2[0-3]):[0-5][0-9]",
+     "type": "string"
+    },
+    "title": {
+     "maxLength": 80,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "session_id",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "update_planned_session",
+  "title": "plan.update_session"
+ },
+ {
+  "annotations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Mark the proposed sessions of a week as confirmed, after the athlete has agreed to the plan you showed them.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "idempotency_key": {
+     "description": "Unique per logical request; reuse the same key when retrying",
+     "maxLength": 64,
+     "minLength": 8,
+     "type": "string"
+    },
+    "text": {
+     "description": "The athlete's words agreeing, verbatim",
+     "maxLength": 1500,
+     "minLength": 1,
+     "type": "string"
+    },
+    "week_start": {
+     "description": "The Monday of the week whose proposed sessions the athlete has agreed to",
+     "format": "date",
+     "type": "string"
+    }
+   },
+   "required": [
+    "week_start",
+    "idempotency_key"
+   ],
+   "type": "object"
+  },
+  "name": "confirm_week_plan",
+  "title": "plan.confirm_week"
+ },
+ {
+  "annotations": {
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "openWorldHint": false,
+   "readOnlyHint": false
+  },
+  "description": "Apply a change that was proposed earlier. Needs the proposal_id and confirm_token from the proposal, and the user's agreement.",
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "confirm_token": {
+     "type": "string"
+    },
+    "proposal_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "proposal_id",
+    "confirm_token"
+   ],
+   "type": "object"
+  },
+  "name": "confirm_change",
+  "title": "Confirm a proposed change"
+ }
+]

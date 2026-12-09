@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import IngestionConsole from "@/app/ingestion/IngestionConsole";
 import {
+  getBackupStatus,
   getRecentIngestionEvents,
   getRecentIngestionRuns,
   getSyncStatus
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default function IngestionPage() {
   const status = getSyncStatus();
+  const backup = getBackupStatus();
   const runs = getRecentIngestionRuns();
   const events = getRecentIngestionEvents();
   const { lastSync, keyExpiry } = status;
@@ -83,6 +85,24 @@ export default function IngestionPage() {
                 : keyDays <= 14
                   ? `Expires ${keyExpiry.date}. Generate a new key in Garmin Connect and update .env.`
                   : `Expires ${keyExpiry.date}. You will be warned two weeks before.`}
+          </p>
+        </article>
+        <article className="card">
+          <div className="metric-label">Backups</div>
+          <div className="metric-value" style={{ fontSize: "1.4rem" }}>
+            {backup.state === "ok" || backup.state === "offsite_failed"
+              ? "Good"
+              : backup.state === "never"
+                ? "Not run yet"
+                : "Needs attention"}
+          </div>
+          <p className="muted">
+            {backup.message}{" "}
+            {backup.offsite === "not_configured"
+              ? "No off-machine copy is set up yet."
+              : backup.offsite === "failed"
+                ? "The off-machine copy failed."
+                : "The off-machine copy is working."}
           </p>
         </article>
         <article className="card">

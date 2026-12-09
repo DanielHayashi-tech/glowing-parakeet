@@ -1,23 +1,20 @@
 "use client";
 
-// Shared pieces for the dashboard charts. Colors mirror the CSS tokens in
-// globals.css (--viz-*); SVG attributes can't read CSS variables for every
-// property we need, so the values live here too. Orange and blue were checked
-// with the dataviz palette validator against the panel surface.
+// Shared pieces for the dashboard charts. Colors are CSS variables from design.css, so charts follow the active theme.
 export const VIZ = {
-  accent: "#c84c09",
-  accentHover: "#e0642a",
-  accentWash: "rgba(200, 76, 9, 0.16)",
-  heartRate: "#3366cc",
-  // Orange is training, blue is recovery (sleep, resting HR, HRV). Same blue as heart rate.
-  recovery: "#3366cc",
-  recoveryHover: "#5a82d6",
-  recoveryWash: "rgba(51, 102, 204, 0.14)",
-  surface: "#fffaf1",
-  grid: "#e6dccb",
-  baseline: "#cbbda5",
-  ink: "#13201b",
-  muted: "#59665f"
+  accent: "var(--run)",
+  accentHover: "color-mix(in srgb, var(--run) 80%, var(--ink))",
+  accentWash: "color-mix(in srgb, var(--run) 18%, transparent)",
+  heartRate: "var(--hr)",
+  // Run is the run color, recovery is a calm cyan-blue, heart rate is rose. All are CSS tokens so every theme (Night first) restyles the charts.
+  recovery: "var(--recovery)",
+  recoveryHover: "color-mix(in srgb, var(--recovery) 80%, var(--ink))",
+  recoveryWash: "color-mix(in srgb, var(--recovery) 16%, transparent)",
+  surface: "var(--surface)",
+  grid: "var(--grid)",
+  baseline: "var(--line-strong)",
+  ink: "var(--ink)",
+  muted: "var(--ink-3)"
 };
 
 // Round a maximum up to a clean axis bound and return the tick values.

@@ -1,4 +1,4 @@
-# Corre Cortes MCP server (local, read-only)
+# Corre Cortes MCP server (local; reads, plus journal writes when enabled)
 
 A small MCP server with one tool, `get_training_context`. It reads the validated Corre Cortes
 database and nothing else. It is **local only**: nothing is exposed to the internet and no tunnel
@@ -109,3 +109,30 @@ Second read-only tool. Takes a `garmin_activity_id` (shown on every run in `get_
 2. Authentication. ChatGPT cannot send an API key or fixed token, so the choices are OAuth or none. This server returns private data, and OpenAI's guidance leans toward authenticating.
 3. The server running whenever ChatGPT calls it (a launchd service), on a Mac that is awake.
 4. A test in ChatGPT: add the server under Plugins, start a new conversation, mention the plugin, and ask "What should I run tomorrow?"
+
+## Training journal tools (added 2026-12-07)
+
+`get_training_notes` is read-only. `add_training_note`, `correct_training_note`, `delete_training_note` and `confirm_change` write, through the secure
+write layer, and fail closed until an operator turns writes on. Full details: `docs/journal.md`. The write tools are always listed so the connector sees a
+stable tool list. `get_training_context` now also returns `training_notes` (whether recent notes exist, never their text) and `freshness.backup`
+(state of the local backup, with a note when it needs attention).
+
+## Nutrition tools (built 2026-12-07, not activated)
+
+`resolve_food` and `get_nutrition_day` are read-only; `save_food`, `save_recipe`, `log_meal`, `correct_meal`, `delete_meal` write under the separate scope
+`nutrition:write`, which no transport has yet. See `docs/nutrition.md`.
+
+## Training plan tools (built 2026-12-07, not activated)
+
+`get_training_week` and `get_planned_workout` are read-only. `save_week_plan`, `update_planned_session`, `confirm_week_plan` write under the separate scope
+`training_plan:write`, which no transport has. The tables exist only after `python -m services.plan_admin migrate`; until then reads say the plan is not set up
+and writes explain what to run. See `docs/training-plan.md`. The server `instructions` were shortened to stay under 512 characters.
+
+## Planned versus actual tools (built 2026-12-07, not activated)
+
+`get_planned_vs_actual` (also `week` and `weeks` for weekly execution and multi-week trends) and `get_strength_history` are read-only. `link_garmin_activity`, `record_strength_session`, `correct_strength_session` write under the
+separate scope `training_actuals:write`, which no transport has. The tables exist only after `python -m services.actuals_admin migrate`; until then the reads
+say so and writes explain what to run. Existing tools are unchanged except for additive fields: `get_training_week` sessions gain `actual`, the week gains
+`unmatched_activities` and `actual_run_miles_garmin`, and `get_training_context` gains a `training_plan` block. See `docs/training-plan.md`, Stage 2.
+
+Test hooks: `CORRE_DB_PATH` and `CORRE_WRITE_AUTH` point the server at another database and write-auth file for rehearsals. They are unset in production.

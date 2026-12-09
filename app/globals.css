@@ -808,3 +808,157 @@ pre {
   font-size: 0.9rem;
   font-weight: 600;
 }
+
+.note-text {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.nutrition-meal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nutrition-meal-head h3 {
+  margin: 0;
+}
+
+.nutrition-meal-totals {
+  margin: 8px 0;
+}
+
+.nutrition-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nutrition-verified {
+  background: #e7f1ed;
+  color: var(--green);
+}
+
+.nutrition-estimated {
+  background: #fff3d6;
+  color: var(--ink);
+}
+
+.nutrition-incomplete {
+  background: #fde4e0;
+  color: #8a2a1c;
+}
+
+.nutrition-note {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff3d6;
+  font-weight: 600;
+}
+
+/* Training Chalkboard */
+.chalk-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.chalk-day h3 {
+  margin: 0 0 8px;
+}
+
+.chalk-today h3 {
+  color: var(--green);
+}
+
+.chalk-session {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+}
+
+.chalk-session summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.chalk-session summary::-webkit-details-marker {
+  display: none;
+}
+
+.chalk-kind {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.chalk-title {
+  font-weight: 700;
+}
+
+.chalk-target {
+  font-size: 0.85rem;
+}
+
+.chalk-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chalk-skipped {
+  opacity: 0.55;
+}
+
+.chalk-summary {
+  margin: 8px 0;
+  font-weight: 600;
+}
+
+.chalk-steps {
+  margin: 8px 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  .chalk-week {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chalk-actual {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed currentColor;
+}
+
+.chalk-actual h4 {
+  margin: 0 0 6px;
+}
+
+.chalk-lift {
+  margin-bottom: 8px;
+}
+
+.chalk-unmatched {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-style: dashed;
+}
+
+.chalk-evidence {
+  background: #e7eef8;
+  color: #1c3f72;
+}

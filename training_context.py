@@ -6,12 +6,14 @@ Anything we do not have is reported as missing (null plus a reason), never as ze
 """
 
 import json
+import os
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import hr_settings
 import workout_structure
+from services import journal
 
 METERS_PER_MILE = 1609.344
 FEET_PER_METER = 3.28084
@@ -22,6 +24,7 @@ LONG_RUN_WEEKS = 6
 DEFAULT_RECENT = 10
 MAX_RECENT = 25
 STATUS_PATH = "temp/last_sync.json"
+BACKUP_STATUS_PATH = "temp/last_backup.json"
 UNITS = {"distance": "miles", "elevation": "feet", "duration": "minutes", "pace": "min/mile", "heart_rate": "bpm"}
 
 
@@ -220,6 +223,25 @@ def load_status(path=STATUS_PATH):
         return json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def load_backup_summary(now):
+    """Backup health for freshness.backup; None if the backup module cannot be read."""
+    try:
+        import backup
+        dest = backup.check_destination(os.environ.get("CORRE_BACKUP_DIR") or backup.DEFAULT_DEST)
+        return backup.describe_status(backup.read_status(BACKUP_STATUS_PATH), now, dest)
+    except Exception:
+        return None
+
+
+def with_backup(block, backup):
+    """Adds the backup summary to freshness, with a note when it needs attention. Omitted if unknown."""
+    if backup:
+        block["backup"] = {k: backup[k] for k in ("state", "hours_since_success", "offsite", "message")}
+        if backup["needs_attention"] and backup["state"] != "offsite_failed":
+            block["notes"].append("Backups: " + backup["message"] + " Tell the athlete.")
+    return block
 
 
 def parse_utc(value):
@@ -462,7 +484,7 @@ def quality_sessions(connection, rows, local_today):
     }
 
 
-def build_context(connection, now, local_today, status, recent_limit=DEFAULT_RECENT, local_timezone="local"):
+def build_context(connection, now, local_today, status, recent_limit=DEFAULT_RECENT, local_timezone="local", backup=None):
     """The `get_training_context` result. now is a UTC datetime; local_today is the athlete's current local date."""
     recent_limit = max(1, min(int(recent_limit), MAX_RECENT))
     first_needed = min(local_today - timedelta(days=max(WINDOW_DAYS) - 1), monday_of(local_today) - timedelta(days=7 * (WEEKS_SHOWN - 1)))
@@ -489,7 +511,7 @@ def build_context(connection, now, local_today, status, recent_limit=DEFAULT_REC
 
     missing = [
         "Garmin's training readiness, training status and recovery time are not available from the Garmin Personal API.",
-        "What a run was meant to be (easy, tempo, race) and how it felt are not recorded; effort labels come from heart rate and Garmin's training effect only.",
+        "What a run was meant to be (easy, tempo, race) is not recorded, and how it felt exists only where the athlete wrote a journal note (get_training_notes); effort labels come from heart rate and Garmin's training effect only.",
     ]
     if undated:
         missing.append(f"{undated} activities have no local date and are excluded from the windows.")
@@ -501,7 +523,8 @@ def build_context(connection, now, local_today, status, recent_limit=DEFAULT_REC
         "as_of": {"local_date": local_today.isoformat(), "timezone": local_timezone, "generated_at_utc": now.replace(microsecond=0).isoformat()},
         "units": UNITS,
         "data_notes": "Dates are each activity's own local date. 'miles' and 'minutes' under running count runs only (treadmill included, see flags). Distances follow Garmin.",
-        "freshness": freshness(status, latest_row, now),
+        "freshness": with_backup(freshness(status, latest_row, now), backup),
+        "training_notes": journal.summary_for_context(connection, local_today),
         "training_load": {
             "windows": windows,
             "last_7_days_miles_vs_28_day_weekly_average": ratio,
